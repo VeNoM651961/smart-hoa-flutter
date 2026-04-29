@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "76332857581",
+    "project_id": "smart-hoa",
+    "storage_bucket": "smart-hoa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:76332857581:android:b88010db7fe746321a34e4",
+        "android_client_info": {
+          "package_name": "com.example.smart_hoa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDZBF5snImbp3DKIeVUubzlvw7PlQvyio"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

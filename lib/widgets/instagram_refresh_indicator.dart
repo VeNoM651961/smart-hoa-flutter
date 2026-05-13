@@ -17,9 +17,15 @@ class InstagramRefreshIndicator extends StatelessWidget {
     return Stack(
       children: [
         RefreshIndicator(
-          color: Colors.transparent,
-          backgroundColor: Colors.transparent,
+          color: Colors.blue.shade800, // Сделаем его видимым, но небольшим
+          backgroundColor: Colors.white,
+          displacement: 40,
+          strokeWidth: 2,
           onRefresh: onRefresh,
+          notificationPredicate: (notification) {
+            // Только для основного скролла и только сверху
+            return notification.depth == 0;
+          },
           child: child,
         ),
         // Кастомный индикатор загрузки "как в Instagram"

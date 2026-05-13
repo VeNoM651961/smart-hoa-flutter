@@ -7,7 +7,10 @@ import '../../models/request_model.dart';
 import 'add_request_screen.dart';
 import 'request_details_screen.dart';
 import '../../widgets/glass_container.dart';
-import '../../widgets/animated_press_button.dart';
+import '../../widgets/glow_button.dart';
+import '../../widgets/status_badge.dart';
+import '../../widgets/animated_card.dart';
+import '../../widgets/skeleton_loader.dart';
 import '../../core/theme.dart';
 import '../../widgets/fade_in_item.dart';
 import '../../widgets/instagram_refresh_indicator.dart';
@@ -21,243 +24,489 @@ class RequestsScreen extends StatefulWidget {
 
 class _RequestsScreenState extends State<RequestsScreen> {
   bool _isRefreshing = false;
+  late final RequestService _requestService;
+  String _activeFilter = 'all';
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  static const _filters = [
+    _Filter('all',         'Все',       null),
+    _Filter('new',         'Новые',     AppTheme.statusNew),
+    _Filter('in_progress', 'В работе',  AppTheme.statusInProgress),
+    _Filter('done',        'Выполнено', AppTheme.statusDone),
+    _Filter('rejected',    'Отклонено', AppTheme.statusRejected),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _requestService = RequestService();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _handleRefresh() async {
     setState(() => _isRefreshing = true);
-    
-    try {
-      await Future.delayed(const Duration(milliseconds: 1500));
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Список заявок обновлён', textAlign: TextAlign.center),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.grey.shade800,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Не удалось обновить', textAlign: TextAlign.center),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.redAccent,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isRefreshing = false);
-      }
+    await Future.delayed(const Duration(milliseconds: 1500));
+    if (mounted) setState(() => _isRefreshing = false);
+  }
+
+  List<RequestModel> _applyFilter(List<RequestModel> all) {
+    var result = all;
+    if (_activeFilter != 'all') {
+      result = result.where((r) {
+        if (_activeFilter == 'done') return r.status == 'done' || r.status == 'Решено';
+        if (_activeFilter == 'in_progress') return r.status == 'in_progress' || r.status == 'В работе';
+        if (_activeFilter == 'new') return r.status == 'new' || r.status == 'Новая';
+        if (_activeFilter == 'rejected') return r.status == 'rejected' || r.status == 'Отклонено';
+        return true;
+      }).toList();
     }
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      result = result.where((r) =>
+          r.title.toLowerCase().contains(q) ||
+          r.description.toLowerCase().contains(q) ||
+          r.apartmentNumber.toLowerCase().contains(q)).toList();
+    }
+    return result;
   }
 
   @override
   Widget build(BuildContext context) {
-    final requestService = RequestService();
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.currentUser;
     final isAdmin = user?.role == 'admin';
 
     return Scaffold(
-      backgroundColor: Colors.transparent, // Фон из HomeScreen
-      body: StreamBuilder<List<RequestModel>>(
-        stream: isAdmin
-            ? requestService.getAllRequests(houseId: user?.houseId)
-            : requestService.getMyRequests(user?.id ?? ''),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: Colors.transparent,
+      floatingActionButton: !isAdmin
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: GlowButton(
+                label: 'Новая заявка',
+                icon: Icons.add_rounded,
+                gradient: AppTheme.primaryGradient,
+                glowColor: AppTheme.primaryPurple,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AddRequestScreen()),
+                ),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // ── Заголовок ────────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(Icons.build_circle_outlined, size: 80, color: Colors.grey.shade400),
-                  const SizedBox(height: 16),
-                  const Text('Заявок пока нет', style: TextStyle(fontSize: 18, color: Colors.grey)),
+                  Text(isAdmin ? 'Все заявки' : 'Мои заявки',
+                      style: Theme.of(context).textTheme.displayMedium),
                 ],
               ),
-            );
-          }
+            ),
 
-          final requestList = snapshot.data!;
-          return InstagramRefreshIndicator(
-            isRefreshing: _isRefreshing,
-            onRefresh: _handleRefresh,
-            child: ListView.builder(
-              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              padding: const EdgeInsets.only(top: 16, bottom: 100, left: 16, right: 16),
-              itemCount: requestList.length,
-              itemBuilder: (context, index) {
-                final request = requestList[index];
-                return FadeInItem(
-                  index: index,
-                  child: _buildRequestCard(context, request, isAdmin, requestService, user),
-                );
-              },
+            // ── Поиск ────────────────────────────────────────────────────────
+            _buildSearchBar(),
+            const SizedBox(height: 12),
+
+            // ── Chip-фильтры ─────────────────────────────────────────────────
+            _buildFilterChips(),
+            const SizedBox(height: 12),
+
+            // ── Список ───────────────────────────────────────────────────────
+            Expanded(
+              child: StreamBuilder<List<RequestModel>>(
+                stream: isAdmin
+                    ? _requestService.getAllRequests(houseId: user?.houseId)
+                    : _requestService.getMyRequests(user?.id ?? ''),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Ошибка: ${snapshot.error}'));
+                  }
+                  if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                    return _buildSkeletons();
+                  }
+
+                  final filtered = _applyFilter(snapshot.data ?? []);
+
+                  if (filtered.isEmpty) return _buildEmpty();
+
+                  return InstagramRefreshIndicator(
+                    isRefreshing: _isRefreshing,
+                    onRefresh: _handleRefresh,
+                    child: ListView.builder(
+                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 130),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) => FadeInItem(
+                        index: index,
+                        child: _RequestCard(
+                          request: filtered[index],
+                          isAdmin: isAdmin,
+                          user: user,
+                          requestService: _requestService,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GlassContainer(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        borderRadius: AppTheme.radiusMd,
+        child: TextField(
+          controller: _searchController,
+          onChanged: (v) => setState(() => _searchQuery = v),
+          decoration: InputDecoration(
+            hintText: 'Поиск заявок...',
+            hintStyle: const TextStyle(color: AppTheme.textMuted),
+            border: InputBorder.none,
+            icon: const Icon(Icons.search_rounded, color: AppTheme.textMuted),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear_rounded, color: AppTheme.textMuted, size: 18),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    })
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips() {
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _filters.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final f = _filters[i];
+          final isActive = _activeFilter == f.key;
+          final color = f.color ?? AppTheme.primaryPurple;
+          return GestureDetector(
+            onTap: () => setState(() => _activeFilter = f.key),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: isActive
+                    ? LinearGradient(colors: [color, color.withOpacity(0.7)])
+                    : null,
+                color: isActive ? null : Colors.white.withOpacity(0.7),
+                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                border: Border.all(
+                    color: isActive ? Colors.transparent : color.withOpacity(0.3),
+                    width: 1.5),
+                boxShadow: isActive
+                    ? [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]
+                    : null,
+              ),
+              child: Text(
+                f.label,
+                style: TextStyle(
+                    color: isActive ? Colors.white : color,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13),
+              ),
             ),
           );
         },
       ),
-      floatingActionButton: !isAdmin
-          ? AnimatedPressButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddRequestScreen()),
-                );
-              },
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryPurple.withOpacity(0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add, color: Colors.white, size: 24),
-                  SizedBox(width: 8),
-                  Text('Новая заявка', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
-                ],
-              ),
-            )
-          : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
-  Widget _buildRequestCard(BuildContext context, RequestModel request, bool isAdmin, RequestService requestService, dynamic user) {
-    final formattedDate = DateFormat('dd.MM.yyyy HH:mm').format(request.createdAt);
-    
-    Color statusColor;
-    String statusText;
-    switch (request.status) {
-      case 'in_progress':
-      case 'В работе':
-        statusColor = Colors.orange;
-        statusText = 'В работе';
-        break;
-      case 'done':
-      case 'Решено':
-        statusColor = Colors.green;
-        statusText = 'Решено';
-        break;
-      default:
-        statusColor = Colors.redAccent;
-        statusText = 'Новая';
-    }
+  Widget _buildSkeletons() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(children: List.generate(3, (_) => const RequestCardSkeleton())),
+    );
+  }
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => RequestDetailsScreen(request: request, isAdmin: isAdmin)),
-        );
-      },
-      behavior: HitTestBehavior.opaque,
-      child: GlassContainer(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildEmpty() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppTheme.accentOrange.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.build_circle_rounded, size: 48, color: AppTheme.accentOrange),
+          ),
+          const SizedBox(height: 16),
+          const Text('Заявок не найдено',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+          const SizedBox(height: 8),
+          const Text('Попробуйте изменить фильтр',
+              style: TextStyle(color: AppTheme.textMuted, fontSize: 14)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Filter {
+  final String key, label;
+  final Color? color;
+  const _Filter(this.key, this.label, this.color);
+}
+
+// ── Карточка заявки ──────────────────────────────────────────────────────────
+
+class _RequestCard extends StatelessWidget {
+  final RequestModel request;
+  final bool isAdmin;
+  final dynamic user;
+  final RequestService requestService;
+
+  const _RequestCard({
+    required this.request,
+    required this.isAdmin,
+    required this.user,
+    required this.requestService,
+  });
+
+  Color get _statusColor {
+    switch (request.status.toLowerCase()) {
+      case 'in_progress':
+      case 'в работе':
+        return AppTheme.statusInProgress;
+      case 'done':
+      case 'решено':
+        return AppTheme.statusDone;
+      case 'rejected':
+      case 'отклонено':
+        return AppTheme.statusRejected;
+      default:
+        return AppTheme.statusNew;
+    }
+  }
+
+  String _timeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 60) return '${diff.inMinutes} мин. назад';
+    if (diff.inHours < 24) return '${diff.inHours} ч. назад';
+    if (diff.inDays < 7) return '${diff.inDays} д. назад';
+    return DateFormat('dd.MM.yyyy').format(dt);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedCard(
+      margin: const EdgeInsets.only(bottom: 16),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RequestDetailsScreen(request: request, isAdmin: isAdmin),
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.88),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          border: Border.all(color: Colors.white, width: 1.5),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          child: IntrinsicHeight(
+            child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    request.title,
-                    style: AppTheme.lightTheme.textTheme.titleLarge,
+                // ── Цветная полоска ──────────────────────────────────────────
+                Container(
+                  width: 5,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [_statusColor, _statusColor.withOpacity(0.5)],
+                    ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: statusColor.withOpacity(0.5)),
-                  ),
-                  child: Text(
-                    statusText,
-                    style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12),
+
+                // ── Контент ──────────────────────────────────────────────────
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Заголовок + статус
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                request.title,
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            StatusBadge(status: request.status, compact: true),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Описание
+                        Text(
+                          request.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
+                        ),
+
+                        // Фото-превью
+                        if (request.imageUrl != null) ...[
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                            child: Image.network(
+                              request.imageUrl!,
+                              height: 120,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 12),
+
+                        // Мета-информация
+                        Row(
+                          children: [
+                            const Icon(Icons.location_on_rounded, size: 12, color: AppTheme.textMuted),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Кв. ${request.apartmentNumber} · ${request.residentName}',
+                                style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(_timeAgo(request.createdAt),
+                                style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+                          ],
+                        ),
+
+                        const SizedBox(height: 10),
+                        const Divider(color: Color(0x1A000000), height: 1),
+                        const SizedBox(height: 10),
+
+                        // Реакции + действия
+                        Row(
+                          children: [
+                            _ReactionChip(icon: '👍', label: 'Подтверждаю', color: AppTheme.accentBlue),
+                            const SizedBox(width: 8),
+                            _ReactionChip(icon: '⚠️', label: 'Срочно', color: AppTheme.accentOrange),
+                            const SizedBox(width: 8),
+                            _ReactionChip(icon: '💬', label: 'Чат', color: AppTheme.primaryPurple),
+                            const Spacer(),
+                            if (isAdmin)
+                              PopupMenuButton<String>(
+                                onSelected: (newStatus) {
+                                  requestService.updateRequestStatus(
+                                    request.id, newStatus,
+                                    oldStatus: request.status,
+                                    userId: user?.id,
+                                    userName: user?.fullName,
+                                  );
+                                },
+                                icon: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryPurple.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.more_horiz_rounded,
+                                      color: AppTheme.primaryPurple, size: 16),
+                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                itemBuilder: (context) => [
+                                  const PopupMenuItem(value: 'new', child: Text('🔵 Новая')),
+                                  const PopupMenuItem(value: 'in_progress', child: Text('🟡 В работе')),
+                                  const PopupMenuItem(value: 'done', child: Text('🟢 Выполнено')),
+                                  const PopupMenuItem(value: 'rejected', child: Text('🔴 Отклонено')),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              request.description,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.lightTheme.textTheme.bodyLarge?.copyWith(height: 1.5),
-            ),
-            if (request.imageUrl != null) ...[
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  request.imageUrl!,
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, size: 50, color: Colors.grey),
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Divider(color: AppTheme.textSecondary.withOpacity(0.2)),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Кв. ${request.apartmentNumber} (${request.residentName})', 
-                          style: TextStyle(color: Colors.grey.shade700, fontSize: 12, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 4),
-                      Text(formattedDate, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
-                    ],
-                  ),
-                ),
-                if (isAdmin)
-                  PopupMenuButton<String>(
-                    onSelected: (newStatus) {
-                      requestService.updateRequestStatus(
-                        request.id,
-                        newStatus,
-                        oldStatus: request.status,
-                        userId: user?.id,
-                        userName: user?.fullName,
-                      );
-                    },
-                    icon: const Icon(Icons.more_vert, color: Colors.blue),
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(value: 'new', child: Text('Новая')),
-                      const PopupMenuItem(value: 'in_progress', child: Text('В работе')),
-                      const PopupMenuItem(value: 'done', child: Text('Решено')),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReactionChip extends StatefulWidget {
+  final String icon, label;
+  final Color color;
+  const _ReactionChip({required this.icon, required this.label, required this.color});
+
+  @override
+  State<_ReactionChip> createState() => _ReactionChipState();
+}
+
+class _ReactionChipState extends State<_ReactionChip> {
+  bool _active = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => setState(() => _active = !_active),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: _active ? widget.color.withOpacity(0.15) : Colors.grey.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+          border: Border.all(
+            color: _active ? widget.color.withOpacity(0.4) : Colors.transparent,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.icon, style: const TextStyle(fontSize: 12)),
+          ],
         ),
       ),
     );

@@ -27,17 +27,20 @@ class RequestService {
 
   // Получение ВСЕХ заявок (для председателя), опционально фильтрация по дому
   Stream<List<RequestModel>> getAllRequests({String? houseId}) {
-    Query<Map<String, dynamic>> query = _firestore
-        .collection('requests')
-        .orderBy('createdAt', descending: true);
+    Query<Map<String, dynamic>> query = _firestore.collection('requests');
 
-    if (houseId != null && houseId.isNotEmpty) {
-      query = query.where('houseId', isEqualTo: houseId);
-    }
+    // Temporarily disabled to check if requests appear regardless of houseId
+    // if (houseId != null && houseId.isNotEmpty) {
+    //   query = query.where('houseId', isEqualTo: houseId);
+    // }
 
-    return query.snapshots().map((snapshot) => snapshot.docs
-        .map((doc) => RequestModel.fromMap(doc.data(), doc.id))
-        .toList());
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => RequestModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
   }
 
   // Генерация нового ID

@@ -1,0 +1,4985 @@
+﻿
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\main.dart
+
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:provider/provider.dart';
+import 'package:smart_hoa/core/theme.dart';
+import 'package:smart_hoa/screens/auth/login_screen.dart';
+import 'package:smart_hoa/screens/home/home_screen.dart';
+import 'package:smart_hoa/screens/splash_screen.dart';
+import 'package:smart_hoa/providers/auth_provider.dart';
+
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    if (message.notification != null) {
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text('${message.notification!.title ?? ''}: ${message.notification!.body ?? ''}'),
+          duration: const Duration(seconds: 4),
+          backgroundColor: Colors.blue.shade800,
+        )
+      );
+    }
+  });
+
+  runApp(const SmartHoaApp());
+}
+
+class SmartHoaApp extends StatelessWidget {
+  const SmartHoaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: MaterialApp(
+        scaffoldMessengerKey: scaffoldMessengerKey,
+        title: 'РЈРјРЅРѕРµ РћРЎР',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const SplashScreen(),
+      ),
+    );
+  }
+}
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final authService = Provider.of<AuthProvider>(context);
+    
+    if (authService.isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (authService.currentUser != null) {
+      return const HomeScreen();
+    } else {
+      return const LoginScreen();
+    }
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\core\theme.dart
+
+import 'package:flutter/material.dart';
+
+class AppTheme {
+  // Р¦РІРµС‚РѕРІР°СЏ РїР°Р»РёС‚СЂР°: РЈР»СЊС‚СЂР°СЃРѕРІСЂРµРјРµРЅРЅР°СЏ (Blue to Purple)
+  static const Color primaryBlue = Color(0xFF4A00E0);
+  static const Color primaryPurple = Color(0xFF8E2DE2);
+  static const Color accentGreen = Color(0xFF00C9FF); // Modern Cyan-Green
+  static const Color successGreen = Color(0xFF34C759); // iOS style success
+  static const Color accentRed = Color(0xFFFF3B30); // iOS style danger
+  static const Color textPrimary = Color(0xFF1D1D1F); // Apple style dark
+  static const Color textSecondary = Color(0xFF86868B);
+  
+  // Р“Р»РѕР±Р°Р»СЊРЅС‹Р№ С„РѕРЅРѕРІС‹Р№ РіСЂР°РґРёРµРЅС‚ (Soft pastel blue to purple)
+  static const LinearGradient backgroundGradient = LinearGradient(
+    colors: [Color(0xFFE4EBF5), Color(0xFFF3E7F9)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient primaryGradient = LinearGradient(
+    colors: [Color(0xFF8E2DE2), Color(0xFF4A00E0)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static ThemeData get lightTheme {
+    return ThemeData(
+      useMaterial3: true,
+      fontFamily: 'Inter', // Fallbacks to system font neatly
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primaryPurple,
+        primary: primaryPurple,
+        secondary: primaryBlue,
+        surface: Colors.transparent, // Р’Р°Р¶РЅРѕ РґР»СЏ РїСЂРѕСЃРІРµС‡РёРІР°РЅРёСЏ С„РѕРЅР°
+      ),
+      scaffoldBackgroundColor: Colors.transparent, // Р¤РѕРЅРѕРј Р±СѓРґРµС‚ СЃР»СѓР¶РёС‚СЊ РіР»РѕР±Р°Р»СЊРЅС‹Р№ РєРѕРЅС‚РµР№РЅРµСЂ
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: textPrimary),
+        titleTextStyle: TextStyle(
+          color: textPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+        ),
+      ),
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(color: textPrimary, fontSize: 32, fontWeight: FontWeight.bold, letterSpacing: -1),
+        titleLarge: TextStyle(color: textPrimary, fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5),
+        bodyLarge: TextStyle(color: textPrimary, fontSize: 16),
+        bodyMedium: TextStyle(color: textSecondary, fontSize: 14),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(), // iOS-style fade+slide for smooth transitions
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primaryPurple,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\comment_model.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class CommentModel {
+  final String id;
+  final String requestId;
+  final String text;
+  final String userId;
+  final String userName;
+  final DateTime createdAt;
+
+  CommentModel({
+    required this.id,
+    required this.requestId,
+    required this.text,
+    required this.userId,
+    required this.userName,
+    required this.createdAt,
+  });
+
+  factory CommentModel.fromMap(Map<String, dynamic> data, String documentId) {
+    return CommentModel(
+      id: documentId,
+      requestId: data['requestId'] ?? '',
+      text: data['text'] ?? '',
+      userId: data['userId'] ?? '',
+      userName: data['userName'] ?? 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'requestId': requestId,
+      'text': text,
+      'userId': userId,
+      'userName': userName,
+      'createdAt': Timestamp.fromDate(createdAt),
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\house_model.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class HouseModel {
+  final String id;
+  final String address;
+  final String name; // РљСЂР°С‚РєРѕРµ РЅР°Р·РІР°РЅРёРµ (РЅР°РїСЂРёРјРµСЂ, "Р”РѕРј РЅР° РђР±Р°СЏ 10")
+  final DateTime createdAt;
+
+  HouseModel({
+    required this.id,
+    required this.address,
+    required this.name,
+    required this.createdAt,
+  });
+
+  factory HouseModel.fromMap(Map<String, dynamic> data, String documentId) {
+    return HouseModel(
+      id: documentId,
+      address: data['address'] ?? '',
+      name: data['name'] ?? '',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'address': address,
+      'name': name,
+      'createdAt': Timestamp.fromDate(createdAt),
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\news_model.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class NewsModel {
+  final String id;
+  final String title;
+  final String content;
+  final DateTime createdAt;
+  final String authorId;
+  final String authorName;
+  final String? houseId;
+
+  NewsModel({
+    required this.id,
+    required this.title,
+    required this.content,
+    required this.createdAt,
+    required this.authorId,
+    required this.authorName,
+    this.houseId,
+  });
+
+  factory NewsModel.fromMap(Map<String, dynamic> data, String documentId) {
+    return NewsModel(
+      id: documentId,
+      title: data['title'] ?? '',
+      content: data['content'] ?? '',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      authorId: data['authorId'] ?? '',
+      authorName: data['authorName'] ?? 'РђРЅРѕРЅРёРј',
+      houseId: data['houseId'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'title': title,
+      'content': content,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'authorId': authorId,
+      'authorName': authorName,
+      if (houseId != null) 'houseId': houseId,
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\poll_model.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class PollModel {
+  final String id;
+  final String title;
+  final String description;
+  final DateTime createdAt;
+  final List<String> options; // РІР°СЂРёР°РЅС‚С‹ РѕС‚РІРµС‚Р°
+  final Map<String, int> results; // option: count
+  final List<String> votedUsers; // СЃРїРёСЃРѕРє id РїСЂРѕРіРѕР»РѕСЃРѕРІР°РІС€РёС…
+  final String? houseId;
+
+  PollModel({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.createdAt,
+    required this.options,
+    required this.results,
+    required this.votedUsers,
+    this.houseId,
+  });
+
+  factory PollModel.fromMap(Map<String, dynamic> data, String documentId) {
+    return PollModel(
+      id: documentId,
+      title: data['title'] ?? '',
+      description: data['description'] ?? '',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      options: List<String>.from(data['options'] ?? []),
+      results: Map<String, int>.from(data['results'] ?? {}),
+      votedUsers: List<String>.from(data['votedUsers'] ?? []),
+      houseId: data['houseId'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'title': title,
+      'description': description,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'options': options,
+      'results': results,
+      'votedUsers': votedUsers,
+      if (houseId != null) 'houseId': houseId,
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\request_log_model.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class RequestLogModel {
+  final String id;
+  final String requestId;
+  final String action; // 'created', 'status_changed', 'comment_added'
+  final String description;
+  final String userId;
+  final String userName;
+  final DateTime createdAt;
+  final String? oldStatus;
+  final String? newStatus;
+
+  RequestLogModel({
+    required this.id,
+    required this.requestId,
+    required this.action,
+    required this.description,
+    required this.userId,
+    required this.userName,
+    required this.createdAt,
+    this.oldStatus,
+    this.newStatus,
+  });
+
+  factory RequestLogModel.fromMap(Map<String, dynamic> data, String documentId) {
+    return RequestLogModel(
+      id: documentId,
+      requestId: data['requestId'] ?? '',
+      action: data['action'] ?? '',
+      description: data['description'] ?? '',
+      userId: data['userId'] ?? '',
+      userName: data['userName'] ?? '',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      oldStatus: data['oldStatus'],
+      newStatus: data['newStatus'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'requestId': requestId,
+      'action': action,
+      'description': description,
+      'userId': userId,
+      'userName': userName,
+      'createdAt': Timestamp.fromDate(createdAt),
+      if (oldStatus != null) 'oldStatus': oldStatus,
+      if (newStatus != null) 'newStatus': newStatus,
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\request_model.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class RequestModel {
+  final String id;
+  final String title;
+  final String description;
+  final String status; // 'new', 'in_progress', 'done'
+  final DateTime createdAt;
+  final String residentId;
+  final String residentName;
+  final String apartmentNumber;
+  final String? imageUrl;
+  final String? houseId;
+  final double? mapX;
+  final double? mapY;
+
+  RequestModel({
+    required this.id,
+    required this.title,
+    required this.description,
+    this.status = 'new',
+    required this.createdAt,
+    required this.residentId,
+    required this.residentName,
+    required this.apartmentNumber,
+    this.imageUrl,
+    this.houseId,
+    this.mapX,
+    this.mapY,
+  });
+
+  factory RequestModel.fromMap(Map<String, dynamic> data, String documentId) {
+    return RequestModel(
+      id: documentId,
+      title: data['title'] ?? '',
+      description: data['description'] ?? '',
+      status: data['status'] ?? 'new',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      residentId: data['residentId'] ?? '',
+      residentName: data['residentName'] ?? '',
+      apartmentNumber: data['apartmentNumber'] ?? '',
+      imageUrl: data['imageUrl'],
+      houseId: data['houseId'],
+      mapX: (data['mapX'] as num?)?.toDouble(),
+      mapY: (data['mapY'] as num?)?.toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'title': title,
+      'description': description,
+      'status': status,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'residentId': residentId,
+      'residentName': residentName,
+      'apartmentNumber': apartmentNumber,
+      if (imageUrl != null) 'imageUrl': imageUrl,
+      if (houseId != null) 'houseId': houseId,
+      if (mapX != null) 'mapX': mapX,
+      if (mapY != null) 'mapY': mapY,
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\models\user_model.dart
+
+class AppUser {
+  final String id;
+  final String email;
+  final String role; // 'resident' or 'admin'
+  final String fullName;
+  final String apartmentNumber;
+  final String? entrance; // РџРѕРґСЉРµР·Рґ
+  final String? houseId;
+  final String? fcmToken;
+
+  AppUser({
+    required this.id,
+    required this.email,
+    required this.role,
+    required this.fullName,
+    required this.apartmentNumber,
+    this.entrance,
+    this.houseId,
+    this.fcmToken,
+  });
+
+  factory AppUser.fromMap(Map<String, dynamic> data, String documentId) {
+    return AppUser(
+      id: documentId,
+      email: data['email'] ?? '',
+      role: data['role'] ?? 'resident',
+      fullName: data['fullName'] ?? '',
+      apartmentNumber: data['apartmentNumber'] ?? '',
+      entrance: data['entrance'],
+      houseId: data['houseId'],
+      fcmToken: data['fcmToken'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'email': email,
+      'role': role,
+      'fullName': fullName,
+      'apartmentNumber': apartmentNumber,
+      if (entrance != null) 'entrance': entrance,
+      if (houseId != null) 'houseId': houseId,
+      if (fcmToken != null) 'fcmToken': fcmToken,
+    };
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\providers\auth_provider.dart
+
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/auth_service.dart';
+import '../models/user_model.dart';
+
+class AuthProvider extends ChangeNotifier {
+  final AuthService _authService = AuthService();
+
+  AppUser? _currentUser;
+  AppUser? get currentUser => _currentUser;
+
+  bool _isLoading = true;
+  bool get isLoading => _isLoading;
+
+  AuthProvider() {
+    FirebaseAuth.instance.authStateChanges().listen((User? user) async {
+      if (user != null) {
+        await _fetchUserData(user.uid);
+      } else {
+        _currentUser = null;
+        _setLoading(false);
+      }
+    });
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  Future<void> _fetchUserData(String uid) async {
+    try {
+      _setLoading(true);
+      _currentUser = await _authService.getUserData(uid);
+      await _setupFCMToken(uid);
+    } catch (e) {
+      print("Error fetching user data: \$e");
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> _setupFCMToken(String uid) async {
+    try {
+      FirebaseMessaging messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission();
+      
+      // Р”РѕР±Р°РІР»СЏРµРј С‚Р°Р№РјР°СѓС‚, С‡С‚РѕР±С‹ РёР·Р±РµР¶Р°С‚СЊ Р±РµСЃРєРѕРЅРµС‡РЅРѕР№ Р·Р°РіСЂСѓР·РєРё РЅР° СЌРјСѓР»СЏС‚РѕСЂР°С… Р±РµР· Google Play Services
+      String? token = await messaging.getToken().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => null,
+      );
+      
+      if (token != null) {
+        await FirebaseFirestore.instance.collection('users').doc(uid).update({
+          'fcmToken': token,
+        });
+      }
+      
+      messaging.onTokenRefresh.listen((newToken) {
+        FirebaseFirestore.instance.collection('users').doc(uid).update({
+          'fcmToken': newToken,
+        });
+      });
+    } catch (e) {
+      print("Error setting up FCM: $e");
+    }
+  }
+
+  Future<String?> signIn(String email, String password) async {
+    _setLoading(true);
+    final result = await _authService.signIn(email, password);
+    if (result != null) {
+      _setLoading(false);
+    }
+    return result;
+  }
+
+  Future<String?> register({
+    required String email,
+    required String password,
+    required String fullName,
+    required String apartmentNumber,
+    String? entrance,
+    String? houseId,
+    bool isAdmin = false,
+  }) async {
+    _setLoading(true);
+    final result = await _authService.register(
+      email: email,
+      password: password,
+      fullName: fullName,
+      apartmentNumber: apartmentNumber,
+      entrance: entrance,
+      houseId: houseId,
+      isAdmin: isAdmin,
+    );
+    if (result != null) {
+      _setLoading(false);
+    }
+    return result;
+  }
+
+  Future<void> signOut() async {
+    _setLoading(true);
+    await _authService.signOut();
+    _currentUser = null;
+    _setLoading(false);
+  }
+
+  Future<void> updateProfile({
+    required String fullName,
+    required String apartmentNumber,
+    String? entrance,
+    String? houseId,
+  }) async {
+    if (_currentUser == null) return;
+    
+    _setLoading(true);
+    try {
+      await _authService.updateProfile(
+        uid: _currentUser!.id,
+        fullName: fullName,
+        apartmentNumber: apartmentNumber,
+        entrance: entrance,
+        houseId: houseId,
+      );
+      // Reload user data to reflect changes
+      await _fetchUserData(_currentUser!.id);
+    } finally {
+      _setLoading(false);
+    }
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\splash_screen.dart
+
+import 'dart:ui';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:smart_hoa/main.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _fadeAnimation;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+      ),
+    );
+
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOutBack),
+      ),
+    );
+
+    _controller.forward();
+    _navigateToHome();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  _navigateToHome() async {
+    // Р–РґРµРј 3 СЃРµРєСѓРЅРґС‹
+    await Future.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+    
+    // РџРµСЂРµС…РѕРґРёРј Рє РїСЂРѕРІРµСЂРєРµ Р°РІС‚РѕСЂРёР·Р°С†РёРё СЃ РїР»Р°РІРЅС‹Рј СЌС„С„РµРєС‚РѕРј
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => const AuthWrapper(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: child,
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFF8E2DE2), // AppTheme.primaryPurple
+              Color(0xFF4A00E0), // AppTheme.primaryBlue
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Stack(
+          children: [
+            // Background concentric lines
+            Positioned(
+              bottom: -150,
+              right: -150,
+              child: Container(
+                width: 600,
+                height: 600,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(0.05), width: 1),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -50,
+              right: -50,
+              child: Container(
+                width: 400,
+                height: 400,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(0.05), width: 1),
+                ),
+              ),
+            ),
+            
+            // Skyline Pattern Placeholder at the bottom
+            Positioned(
+              bottom: 40,
+              left: 0,
+              right: 0,
+              child: Opacity(
+                opacity: 0.1,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: List.generate(7, (index) {
+                    final heights = [80.0, 120.0, 150.0, 100.0, 130.0, 90.0, 110.0];
+                    return Icon(
+                      Icons.location_city_rounded,
+                      size: heights[index % heights.length],
+                      color: Colors.white,
+                    );
+                  }),
+                ),
+              ),
+            ),
+
+            SafeArea(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, child) {
+                          return FadeTransition(
+                            opacity: _fadeAnimation,
+                            child: ScaleTransition(
+                              scale: _scaleAnimation,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: _buildCentralIconGroup(),
+                      ),
+                    ),
+                  ),
+                  
+                  // Text Section
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'РЈРјРЅРѕРµ РћРЎР',
+                          style: TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'РџСЂРѕРіСЂР°РјРјРЅС‹Р№ РєРѕРјРїР»РµРєСЃ РґР»СЏ РІР·Р°РёРјРѕРґРµР№СЃС‚РІРёСЏ\nР¶РёС‚РµР»РµР№ Рё СѓРїСЂР°РІР»СЏСЋС‰РёС… РѕСЂРіР°РЅРёР·Р°С†РёР№',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.white,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 60),
+                      ],
+                    ),
+                  ),
+                  
+                  const Text(
+                    'v1.0.0',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.white54,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCentralIconGroup() {
+    return SizedBox(
+      width: 300,
+      height: 300,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Orbital swooshes / orbits
+          Transform.rotate(
+            angle: math.pi / 6,
+            child: Container(
+              width: 280,
+              height: 140,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.15),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          Transform.rotate(
+            angle: -math.pi / 6,
+            child: Container(
+              width: 280,
+              height: 140,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.15),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+
+          // Main Center Icon Container
+          _buildGlassContainer(
+            width: 140,
+            height: 140,
+            borderRadius: BorderRadius.circular(40),
+            child: const Center(
+              child: Icon(
+                Icons.apartment_rounded,
+                size: 72,
+                color: Colors.white,
+              ),
+            ),
+          ),
+
+          // Orbiting Icons
+          Positioned(
+            top: 25,
+            left: 25,
+            child: _buildGlassContainer(
+              width: 64,
+              height: 64,
+              borderRadius: BorderRadius.circular(20),
+              child: const Icon(Icons.sms_rounded, color: Colors.white, size: 32),
+            ),
+          ),
+          Positioned(
+            top: 25,
+            right: 25,
+            child: _buildGlassContainer(
+              width: 64,
+              height: 64,
+              borderRadius: BorderRadius.circular(20),
+              child: const Icon(Icons.build_rounded, color: Colors.white, size: 32),
+            ),
+          ),
+          Positioned(
+            bottom: 35,
+            left: 15,
+            child: _buildGlassContainer(
+              width: 64,
+              height: 64,
+              borderRadius: BorderRadius.circular(20),
+              child: const Icon(Icons.people_alt_rounded, color: Colors.white, size: 32),
+            ),
+          ),
+          Positioned(
+            bottom: 35,
+            right: 15,
+            child: _buildGlassContainer(
+              width: 64,
+              height: 64,
+              borderRadius: BorderRadius.circular(20),
+              child: const Icon(Icons.article_rounded, color: Colors.white, size: 32),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGlassContainer({
+    required double width,
+    required double height,
+    required BorderRadius borderRadius,
+    required Widget child,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withOpacity(0.4),
+            Colors.white.withOpacity(0.1),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.5),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 2,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\auth\login_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:smart_hoa/screens/auth/register_screen.dart';
+import 'package:smart_hoa/providers/auth_provider.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _login() async {
+    final authService = Provider.of<AuthProvider>(context, listen: false);
+    final error = await authService.signIn(
+      _emailController.text.trim(),
+      _passwordController.text.trim(),
+    );
+
+    if (error != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLoading = Provider.of<AuthProvider>(context).isLoading;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(
+                  Icons.apartment_rounded,
+                  size: 100,
+                  color: Color(0xFF1E88E5),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Р”РѕР±СЂРѕ РїРѕР¶Р°Р»РѕРІР°С‚СЊ!',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                    fontSize: 28,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Р’РѕР№РґРёС‚Рµ РІ СЃРёСЃС‚РµРјСѓ РЈРјРЅРѕРµ РћРЎР',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 48),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Р­Р»РµРєС‚СЂРѕРЅРЅР°СЏ РїРѕС‡С‚Р°',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'РџР°СЂРѕР»СЊ',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: isLoading ? null : _login,
+                  child: isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text('Р’РѕР№С‚Рё'),
+                ),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                    );
+                  },
+                  child: const Text('РќРµС‚ Р°РєРєР°СѓРЅС‚Р°? Р—Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊСЃСЏ'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\auth\register_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:smart_hoa/providers/auth_provider.dart';
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _nameController = TextEditingController();
+  final _apartmentController = TextEditingController();
+  final _entranceController = TextEditingController();
+  bool _isAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
+    _apartmentController.dispose();
+    _entranceController.dispose();
+    super.dispose();
+  }
+
+  void _register() async {
+    final password = _passwordController.text.trim();
+    
+    if (_nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Р’РІРµРґРёС‚Рµ РІР°С€Рµ Р¤РРћ')),
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј РєРѕСЂРѕС‚РєРёР№ (РјРёРЅРёРјСѓРј 6 СЃРёРјРІРѕР»РѕРІ)')),
+      );
+      return;
+    }
+    
+    if (!password.contains(RegExp(r'[0-9]')) || !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј Р»РµРіРєРёР№. Р”РѕР±Р°РІСЊС‚Рµ С†РёС„СЂС‹ Рё СЃРїРµС†СЃРёРјРІРѕР»С‹ (РЅР°РїСЂРёРјРµСЂ &\$*)')),
+      );
+      return;
+    }
+
+    final authService = Provider.of<AuthProvider>(context, listen: false);
+    final error = await authService.register(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+      fullName: _nameController.text.trim(),
+      apartmentNumber: _apartmentController.text.trim(),
+      entrance: _entranceController.text.trim().isNotEmpty ? _entranceController.text.trim() : null,
+      houseId: 'default_house', // Р–РµСЃС‚РєРѕ Р·Р°РґР°РЅ РґР»СЏ РѕРґРЅРѕРіРѕ Р–Рљ
+      isAdmin: _isAdmin,
+    );
+
+    if (error != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    } else if (mounted) {
+       Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLoading = Provider.of<AuthProvider>(context).isLoading;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Р РµРіРёСЃС‚СЂР°С†РёСЏ')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Р¤РРћ
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Р¤РРћ', prefixIcon: Icon(Icons.person_outline)),
+              ),
+              const SizedBox(height: 16),
+
+              const SizedBox(height: 16),
+
+              // РџРѕРґСЉРµР·Рґ Рё РљРІР°СЂС‚РёСЂР° РІ РѕРґРЅРѕР№ СЃС‚СЂРѕРєРµ
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _entranceController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'РџРѕРґСЉРµР·Рґ',
+                        prefixIcon: Icon(Icons.door_sliding_outlined),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: TextField(
+                      controller: _apartmentController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'РљРІР°СЂС‚РёСЂР°',
+                        prefixIcon: Icon(Icons.door_front_door_outlined),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Email
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Р­Р»РµРєС‚СЂРѕРЅРЅР°СЏ РїРѕС‡С‚Р°', prefixIcon: Icon(Icons.email_outlined)),
+              ),
+              const SizedBox(height: 16),
+
+              // РџР°СЂРѕР»СЊ
+              TextField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'РџР°СЂРѕР»СЊ', prefixIcon: Icon(Icons.lock_outline)),
+              ),
+              const SizedBox(height: 16),
+
+              // РђРґРјРёРЅ-РїРµСЂРµРєР»СЋС‡Р°С‚РµР»СЊ
+              SwitchListTile(
+                title: const Text("Р РµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊ РєР°Рє РџСЂРµРґСЃРµРґР°С‚РµР»СЏ РћРЎР?"),
+                value: _isAdmin,
+                onChanged: (val) {
+                  setState(() {
+                    _isAdmin = val;
+                  });
+                },
+              ),
+              const SizedBox(height: 24),
+
+              // РљРЅРѕРїРєР° СЂРµРіРёСЃС‚СЂР°С†РёРё
+              ElevatedButton(
+                onPressed: isLoading ? null : _register,
+                child: isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text('Р—Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°С‚СЊСЃСЏ'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\add_news_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../services/news_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/news_model.dart';
+import '../../core/theme.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/animated_press_button.dart';
+
+class AddNewsScreen extends StatefulWidget {
+  const AddNewsScreen({super.key});
+
+  @override
+  State<AddNewsScreen> createState() => _AddNewsScreenState();
+}
+
+class _AddNewsScreenState extends State<AddNewsScreen> {
+  final _titleController = TextEditingController();
+  final _contentController = TextEditingController();
+  final _newsService = NewsService();
+  bool _isLoading = false;
+
+  Future<void> _submitNews() async {
+    if (_titleController.text.trim().isEmpty || _contentController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Р—Р°РїРѕР»РЅРёС‚Рµ РІСЃРµ РїРѕР»СЏ')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+      
+      final news = NewsModel(
+        id: '', // Firestore СЃРіРµРЅРµСЂРёСЂСѓРµС‚ ID
+        title: _titleController.text.trim(),
+        content: _contentController.text.trim(),
+        createdAt: DateTime.now(),
+        authorId: user?.id ?? '',
+        authorName: user?.fullName ?? 'РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ',
+        houseId: user?.houseId,
+      );
+
+      await _newsService.addNews(news);
+      
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('РќРѕРІРѕСЃС‚СЊ СѓСЃРїРµС€РЅРѕ РѕРїСѓР±Р»РёРєРѕРІР°РЅР°')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('РћС€РёР±РєР°: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppTheme.backgroundGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text(
+            'Р”РѕР±Р°РІРёС‚СЊ РЅРѕРІРѕСЃС‚СЊ',
+            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: AppTheme.textPrimary),
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                GlassContainer(
+                  padding: const EdgeInsets.all(4),
+                  child: TextField(
+                    controller: _titleController,
+                    style: const TextStyle(color: AppTheme.textPrimary),
+                    decoration: InputDecoration(
+                      labelText: 'Р—Р°РіРѕР»РѕРІРѕРє',
+                      labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.15),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: GlassContainer(
+                    padding: const EdgeInsets.all(4),
+                    child: TextField(
+                      controller: _contentController,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: const TextStyle(color: AppTheme.textPrimary),
+                      decoration: InputDecoration(
+                        labelText: 'РўРµРєСЃС‚ РЅРѕРІРѕСЃС‚Рё',
+                        labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.15),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                AnimatedPressButton(
+                  onPressed: _isLoading ? () {} : _submitNews,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.primaryGradient,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryPurple.withOpacity(0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          )
+                        : const Text(
+                            'РћРїСѓР±Р»РёРєРѕРІР°С‚СЊ',
+                            style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\add_poll_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../services/poll_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/poll_model.dart';
+import '../../core/theme.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/animated_press_button.dart';
+
+class AddPollScreen extends StatefulWidget {
+  const AddPollScreen({super.key});
+
+  @override
+  State<AddPollScreen> createState() => _AddPollScreenState();
+}
+
+class _AddPollScreenState extends State<AddPollScreen> {
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final List<TextEditingController> _optionControllers = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
+  final _pollService = PollService();
+  bool _isLoading = false;
+
+  void _addOption() {
+    setState(() {
+      _optionControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeOption(int index) {
+    if (_optionControllers.length > 2) {
+      setState(() {
+        _optionControllers.removeAt(index);
+      });
+    }
+  }
+
+  Future<void> _submitPoll() async {
+    final title = _titleController.text.trim();
+    final desc = _descriptionController.text.trim();
+    final options = _optionControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
+    final uniqueOptions = options.toSet().toList();
+
+    if (title.isEmpty || desc.isEmpty || uniqueOptions.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Р—Р°РїРѕР»РЅРёС‚Рµ Р·Р°РіРѕР»РѕРІРѕРє, РѕРїРёСЃР°РЅРёРµ Рё РјРёРЅРёРјСѓРј 2 СѓРЅРёРєР°Р»СЊРЅС‹С… РІР°СЂРёР°РЅС‚Р° РѕС‚РІРµС‚Р°')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+      final results = {for (var option in uniqueOptions) option: 0};
+
+      final poll = PollModel(
+        id: '',
+        title: title,
+        description: desc,
+        createdAt: DateTime.now(),
+        options: uniqueOptions,
+        results: results,
+        votedUsers: [],
+        houseId: user?.houseId,
+      );
+
+      await _pollService.createPoll(poll);
+      
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('РћРїСЂРѕСЃ СѓСЃРїРµС€РЅРѕ СЃРѕР·РґР°РЅ')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('РћС€РёР±РєР°: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppTheme.backgroundGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text(
+            'РЎРѕР·РґР°С‚СЊ РѕРїСЂРѕСЃ',
+            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: AppTheme.textPrimary),
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            children: [
+              GlassContainer(
+                padding: const EdgeInsets.all(4),
+                child: TextField(
+                  controller: _titleController,
+                  style: const TextStyle(color: AppTheme.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Р’РѕРїСЂРѕСЃ (Р—Р°РіРѕР»РѕРІРѕРє)',
+                    labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.15),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              GlassContainer(
+                padding: const EdgeInsets.all(4),
+                child: TextField(
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  style: const TextStyle(color: AppTheme.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'РћРїРёСЃР°РЅРёРµ / РґРµС‚Р°Р»Рё',
+                    labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.15),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text('Р’Р°СЂРёР°РЅС‚С‹ РѕС‚РІРµС‚Р°', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+              const SizedBox(height: 12),
+              ...List.generate(_optionControllers.length, (index) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8.0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GlassContainer(
+                          padding: const EdgeInsets.all(4),
+                          child: TextField(
+                            controller: _optionControllers[index],
+                            style: const TextStyle(color: AppTheme.textPrimary),
+                            decoration: InputDecoration(
+                              hintText: 'Р’Р°СЂРёР°РЅС‚ \${index + 1}',
+                              hintStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              filled: true,
+                              fillColor: Colors.white.withOpacity(0.15),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_optionControllers.length > 2)
+                        IconButton(
+                          icon: const Icon(Icons.remove_circle_outline, color: AppTheme.accentRed),
+                          onPressed: () => _removeOption(index),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+              TextButton.icon(
+                onPressed: _addOption,
+                icon: const Icon(Icons.add, color: AppTheme.primaryPurple),
+                label: const Text('Р”РѕР±Р°РІРёС‚СЊ РІР°СЂРёР°РЅС‚', style: TextStyle(color: AppTheme.primaryPurple, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 24),
+              AnimatedPressButton(
+                onPressed: _isLoading ? () {} : _submitPoll,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryPurple.withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text(
+                          'РћРїСѓР±Р»РёРєРѕРІР°С‚СЊ РѕРїСЂРѕСЃ',
+                          style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\add_request_screen.dart
+
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../services/request_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/request_model.dart';
+import 'map_picker_screen.dart';
+
+class AddRequestScreen extends StatefulWidget {
+  const AddRequestScreen({super.key});
+
+  @override
+  State<AddRequestScreen> createState() => _AddRequestScreenState();
+}
+
+class _AddRequestScreenState extends State<AddRequestScreen> {
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _requestService = RequestService();
+  bool _isLoading = false;
+  File? _imageFile;
+  final ImagePicker _picker = ImagePicker();
+  Offset? _selectedLocation;
+
+  Future<void> _pickImage() async {
+    try {
+      final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
+      if (pickedFile != null) {
+        setState(() {
+          _imageFile = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('РћС€РёР±РєР° РІС‹Р±РѕСЂР° С„РѕС‚Рѕ: \$e')));
+    }
+  }
+
+  Future<void> _submitRequest() async {
+    if (_titleController.text.trim().isEmpty || _descriptionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Р—Р°РїРѕР»РЅРёС‚Рµ РІСЃРµ РїРѕР»СЏ')),
+      );
+      return;
+    }
+
+    if (_selectedLocation == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('РџРѕР¶Р°Р»СѓР№СЃС‚Р°, СѓРєР°Р¶РёС‚Рµ РјРµСЃС‚Рѕ РїСЂРѕР±Р»РµРјС‹ РЅР° РєР°СЂС‚Рµ')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+      
+      String requestId = _requestService.getNewRequestId();
+      String? imageUrl;
+
+      if (_imageFile != null) {
+        imageUrl = await _requestService.uploadRequestImage(_imageFile!, requestId);
+      }
+
+      final request = RequestModel(
+        id: requestId, 
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim(),
+        status: 'new',
+        createdAt: DateTime.now(),
+        residentId: user?.id ?? '',
+        residentName: user?.fullName ?? 'РќРµРёР·РІРµСЃС‚РЅРѕ',
+        apartmentNumber: user?.apartmentNumber ?? '',
+        imageUrl: imageUrl,
+        houseId: user?.houseId ?? 'default_house',
+        mapX: _selectedLocation?.dx,
+        mapY: _selectedLocation?.dy,
+      );
+
+      await _requestService.createRequest(request, docId: requestId, userName: user?.fullName);
+      
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Р—Р°СЏРІРєР° СѓСЃРїРµС€РЅРѕ СЃРѕР·РґР°РЅР°')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('РћС€РёР±РєР°: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('РќРѕРІР°СЏ Р·Р°СЏРІРєР°'),
+        backgroundColor: Colors.blue.shade800,
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: _titleController,
+              decoration: InputDecoration(
+                labelText: 'РљСЂР°С‚РєРѕРµ РѕРїРёСЃР°РЅРёРµ (РўРµРјР°)',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: TextField(
+                controller: _descriptionController,
+                maxLines: null,
+                expands: true,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: InputDecoration(
+                  labelText: 'РџРѕРґСЂРѕР±РЅРѕРµ РѕРїРёСЃР°РЅРёРµ РїСЂРѕР±Р»РµРјС‹',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (_imageFile != null)
+              Stack(
+                alignment: Alignment.topRight,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(
+                      _imageFile!,
+                      height: 150,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.cancel, color: Colors.white),
+                    onPressed: () {
+                      setState(() {
+                        _imageFile = null;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            if (_imageFile == null)
+              OutlinedButton.icon(
+                onPressed: _pickImage,
+                icon: const Icon(Icons.photo_library),
+                label: const Text('РџСЂРёРєСЂРµРїРёС‚СЊ С„РѕС‚Рѕ'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            const SizedBox(height: 16),
+            
+            // РљРЅРѕРїРєР° РІС‹Р±РѕСЂР° РјРµСЃС‚Р° РЅР° РєР°СЂС‚Рµ
+            OutlinedButton.icon(
+              onPressed: () async {
+                final result = await Navigator.push<Offset>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MapPickerScreen()),
+                );
+                if (result != null) {
+                  setState(() {
+                    _selectedLocation = result;
+                  });
+                }
+              },
+              icon: Icon(_selectedLocation != null ? Icons.location_on : Icons.map_outlined, 
+                         color: _selectedLocation != null ? Colors.red : Colors.blue.shade800),
+              label: Text(_selectedLocation != null ? 'РњРµСЃС‚Рѕ СѓРєР°Р·Р°РЅРѕ РЅР° РєР°СЂС‚Рµ' : 'РЈРєР°Р·Р°С‚СЊ РЅР° РєР°СЂС‚Рµ (РћР±СЏР·Р°С‚РµР»СЊРЅРѕ)'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                side: BorderSide(color: _selectedLocation != null ? Colors.green : Colors.blue.shade800),
+                foregroundColor: _selectedLocation != null ? Colors.green : Colors.blue.shade800,
+              ),
+            ),
+            
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _submitRequest,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue.shade600,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('РЎРѕР·РґР°С‚СЊ Р·Р°СЏРІРєСѓ', style: TextStyle(fontSize: 16)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\home_screen.dart
+
+import 'package:flutter/material.dart';
+
+import '../../core/theme.dart';
+import '../../widgets/glass_container.dart';
+import 'news_feed_screen.dart';
+import 'requests_screen.dart';
+import 'polls_screen.dart';
+import 'map_screen.dart';
+import 'profile_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _currentIndex = 0;
+
+  final List<Widget> _pages = [
+    const NewsFeedScreen(),
+    const RequestsScreen(),
+    const PollsScreen(),
+    const MapScreen(),
+    const ProfileScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppTheme.backgroundGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent, // Р’Р°Р¶РЅРѕ РґР»СЏ РіСЂР°РґРёРµРЅС‚Р°
+        appBar: AppBar(
+          title: const Text('РЈРјРЅРѕРµ РћРЎР'),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+        ),
+        body: Stack(
+          children: [
+            // РСЃРїРѕР»СЊР·СѓРµРј IndexedStack РґР»СЏ СЃРѕС…СЂР°РЅРµРЅРёСЏ СЃРѕСЃС‚РѕСЏРЅРёСЏ РІРєР»Р°РґРѕРє
+            IndexedStack(
+              index: _currentIndex,
+              children: _pages,
+            ),
+            
+            // РџР»Р°РІР°СЋС‰РёР№ СЃС‚РµРєР»СЏРЅРЅС‹Р№ Navigation Bar
+            Positioned(
+              bottom: 30,
+              left: 20,
+              right: 20,
+              child: GlassContainer(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                borderRadius: 30,
+                blurRadius: 20,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildNavItem(Icons.newspaper_rounded, 'РќРѕРІРѕСЃС‚Рё', 0),
+                    _buildNavItem(Icons.build_rounded, 'Р—Р°СЏРІРєРё', 1),
+                    _buildNavItem(Icons.how_to_vote_rounded, 'РћРїСЂРѕСЃС‹', 2),
+                    _buildNavItem(Icons.map_rounded, 'РљР°СЂС‚Р°', 3),
+                    _buildNavItem(Icons.person_rounded, 'РџСЂРѕС„РёР»СЊ', 4),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final isSelected = _currentIndex == index;
+    
+    return GestureDetector(
+      onTap: () => setState(() => _currentIndex = index),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.primaryPurple.withOpacity(0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? AppTheme.primaryPurple : AppTheme.textSecondary,
+              size: isSelected ? 26 : 24,
+            ),
+            const SizedBox(height: 4),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 300),
+              style: TextStyle(
+                color: isSelected ? AppTheme.primaryPurple : AppTheme.textSecondary,
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              ),
+              child: Text(label),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\map_picker_screen.dart
+
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../widgets/glass_container.dart';
+
+class MapPickerScreen extends StatefulWidget {
+  const MapPickerScreen({super.key});
+
+  @override
+  State<MapPickerScreen> createState() => _MapPickerScreenState();
+}
+
+class _MapPickerScreenState extends State<MapPickerScreen> {
+  Offset? _selectedPosition;
+  
+  // Р Р°Р·РјРµСЂС‹ РѕСЂРёРіРёРЅР°Р»СЊРЅРѕРіРѕ РёР·РѕР±СЂР°Р¶РµРЅРёСЏ (РїСЂРёРјРµСЂРЅС‹Рµ, РїРѕР·Р¶Рµ Р·Р°РјРµРЅРёРј РЅР° СЂРµР°Р»СЊРЅС‹Р№ РїР»Р°РЅ)
+  final double _imageWidth = 1000;
+  final double _imageHeight = 1000;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('РЈРєР°Р¶РёС‚Рµ РјРµСЃС‚Рѕ РїСЂРѕР±Р»РµРјС‹'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          if (_selectedPosition != null)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, _selectedPosition);
+              },
+              child: const Text('Р“РѕС‚РѕРІРѕ', style: TextStyle(color: AppTheme.primaryPurple, fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+        ],
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.primaryGradient,
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: GlassContainer(
+                padding: const EdgeInsets.all(12),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, color: AppTheme.primaryPurple),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'РџСЂРёР±Р»РёР·СЊС‚Рµ РєР°СЂС‚Сѓ Рё РЅР°Р¶РјРёС‚Рµ РЅР° РјРµСЃС‚Рѕ, РіРґРµ РЅР°С…РѕРґРёС‚СЃСЏ РїСЂРѕР±Р»РµРјР°.',
+                        style: TextStyle(color: AppTheme.textPrimary, fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(30),
+                  topRight: Radius.circular(30),
+                ),
+                child: InteractiveViewer(
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Center(
+                    child: GestureDetector(
+                      onTapUp: (TapUpDetails details) {
+                        setState(() {
+                          // РЎРѕС…СЂР°РЅСЏРµРј РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅС‹Рµ РєРѕРѕСЂРґРёРЅР°С‚С‹ (РѕС‚ 0.0 РґРѕ 1.0)
+                          _selectedPosition = Offset(
+                            details.localPosition.dx / _imageWidth,
+                            details.localPosition.dy / _imageHeight,
+                          );
+                        });
+                      },
+                      child: Stack(
+                        children: [
+                          // РџР»Р°РЅ Р–Рљ (Р·Р°РіР»СѓС€РєР°)
+                          Image.asset(
+                            'assets/images/map_plan.png', // Р›РѕРєР°Р»СЊРЅС‹Р№ РіРµРЅРїР»Р°РЅ
+                            width: _imageWidth,
+                            height: _imageHeight,
+                            fit: BoxFit.contain,
+                          ),
+                          
+                          // РњР°СЂРєРµСЂ
+                          if (_selectedPosition != null)
+                            Positioned(
+                              left: _selectedPosition!.dx * _imageWidth - 24, // -24 С‡С‚РѕР±С‹ РѕС‚С†РµРЅС‚СЂРёСЂРѕРІР°С‚СЊ РёРєРѕРЅРєСѓ (СЂР°Р·РјРµСЂ 48)
+                              top: _selectedPosition!.dy * _imageHeight - 48, // -48 С‡С‚РѕР±С‹ РЅРёР· РїРёРЅР° СѓРєР°Р·С‹РІР°Р» РЅР° С‚РѕС‡РєСѓ
+                              child: const Icon(
+                                Icons.location_on,
+                                color: AppTheme.accentRed,
+                                size: 48,
+                                shadows: [
+                                  Shadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 4)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: _selectedPosition != null ? FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.pop(context, _selectedPosition);
+        },
+        backgroundColor: AppTheme.primaryPurple,
+        icon: const Icon(Icons.check, color: Colors.white),
+        label: const Text('РџРѕРґС‚РІРµСЂРґРёС‚СЊ', style: TextStyle(color: Colors.white)),
+      ) : null,
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\map_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../core/theme.dart';
+import '../../models/request_model.dart';
+import '../../services/request_service.dart';
+import 'request_details_screen.dart';
+
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  final RequestService _requestService = RequestService();
+  final double _imageWidth = 1000;
+  final double _imageHeight = 1000;
+
+  void _showRequestInfo(RequestModel request) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        margin: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(request.status).withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _translateStatus(request.status),
+                          style: TextStyle(
+                            color: _getStatusColor(request.status),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'РљРІ. \${request.apartmentNumber}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryPurple),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    request.title,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    request.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppTheme.textSecondary),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+                        final isAdmin = user?.role == 'admin';
+                        Navigator.pop(context); // Р·Р°РєСЂС‹С‚СЊ bottom sheet
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RequestDetailsScreen(
+                              request: request,
+                              isAdmin: isAdmin,
+                            ),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryPurple,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      child: const Text('РџРѕРґСЂРѕР±РЅРµРµ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'new': return AppTheme.accentRed;
+      case 'in_progress': return Colors.orange;
+      case 'done': return AppTheme.successGreen;
+      default: return Colors.grey;
+    }
+  }
+
+  String _translateStatus(String status) {
+    switch (status) {
+      case 'new': return 'РќРѕРІР°СЏ';
+      case 'in_progress': return 'Р’ СЂР°Р±РѕС‚Рµ';
+      case 'done': return 'Р РµС€РµРЅР°';
+      default: return status;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.primaryGradient,
+        ),
+        child: Column(
+          children: [
+            // Р—Р°РіРѕР»РѕРІРѕРє
+            Container(
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).padding.top + 20,
+                bottom: 20,
+                left: 24,
+                right: 24,
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.map_outlined, color: Colors.white, size: 28),
+                  SizedBox(width: 12),
+                  Text(
+                    'РљР°СЂС‚Р° Р–Рљ',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            // РљР°СЂС‚Р° СЃ РјР°СЂРєРµСЂР°РјРё
+            Expanded(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(40),
+                  topRight: Radius.circular(40),
+                ),
+                child: Container(
+                  color: Colors.white.withOpacity(0.9),
+                  child: StreamBuilder<List<RequestModel>>(
+                    // Р‘РµСЂРµРј С‚РѕР»СЊРєРѕ Р·Р°СЏРІРєРё РґР»СЏ default_house (С…РѕС‚СЏ Сѓ РЅР°СЃ С‚РµРїРµСЂСЊ С‚РѕР»СЊРєРѕ РѕРЅ)
+                    stream: _requestService.getAllRequests(houseId: 'default_house'),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      final requests = snapshot.data ?? [];
+                      // Р¤РёР»СЊС‚СЂСѓРµРј С‚Рµ, Сѓ РєРѕС‚РѕСЂС‹С… РµСЃС‚СЊ РєРѕРѕСЂРґРёРЅР°С‚С‹ mapX Рё mapY, Рё СЃС‚Р°С‚СѓСЃ РЅРµ 'done' (С‡С‚РѕР±С‹ РЅРµ Р·Р°РіСЂРѕРјРѕР¶РґР°С‚СЊ)
+                      final activeRequestsWithLocation = requests.where(
+                        (r) => r.mapX != null && r.mapY != null && r.status != 'done'
+                      ).toList();
+
+                      return InteractiveViewer(
+                        minScale: 0.5,
+                        maxScale: 4.0,
+                        child: Center(
+                          child: Stack(
+                            children: [
+                              // РџР»Р°РЅ Р–Рљ
+                              Image.asset(
+                                'assets/images/map_plan.png', // Р›РѕРєР°Р»СЊРЅС‹Р№ РіРµРЅРїР»Р°РЅ
+                                width: _imageWidth,
+                                height: _imageHeight,
+                                fit: BoxFit.contain,
+                              ),
+                              
+                              // РњР°СЂРєРµСЂС‹ Р·Р°СЏРІРѕРє
+                              ...activeRequestsWithLocation.map((req) {
+                                return Positioned(
+                                  left: req.mapX! * _imageWidth - 20, // -20 РґР»СЏ С†РµРЅС‚СЂРѕРІРєРё 
+                                  top: req.mapY! * _imageHeight - 40, // -40 С‡С‚РѕР± РЅРёР· СѓРєР°Р·С‹РІР°Р» РЅР° С‚РѕС‡РєСѓ
+                                  child: GestureDetector(
+                                    onTap: () => _showRequestInfo(req),
+                                    child: Icon(
+                                      Icons.location_on,
+                                      color: _getStatusColor(req.status),
+                                      size: 40,
+                                      shadows: const [
+                                        Shadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 3)),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\news_feed_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../services/news_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/news_model.dart';
+import 'add_news_screen.dart';
+import '../../widgets/fade_in_item.dart';
+import '../../widgets/instagram_refresh_indicator.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/animated_press_button.dart';
+import '../../core/theme.dart';
+
+class NewsFeedScreen extends StatefulWidget {
+  const NewsFeedScreen({super.key});
+
+  @override
+  State<NewsFeedScreen> createState() => _NewsFeedScreenState();
+}
+
+class _NewsFeedScreenState extends State<NewsFeedScreen> {
+  bool _isRefreshing = false;
+
+  Future<void> _handleRefresh() async {
+    setState(() => _isRefreshing = true);
+    
+    try {
+      // РРјРёС‚Р°С†РёСЏ Р·Р°РіСЂСѓР·РєРё
+      await Future.delayed(const Duration(milliseconds: 1500));
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Р’С‹ СѓР¶Рµ РІРёРґРµР»Рё РІСЃС‘ РЅРѕРІРѕРµ', textAlign: TextAlign.center),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.grey.shade800,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ, РїРѕРїСЂРѕР±СѓР№С‚Рµ СЃРЅРѕРІР°', textAlign: TextAlign.center),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.redAccent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final newsService = NewsService();
+    final authService = Provider.of<AuthProvider>(context);
+    final user = authService.currentUser;
+    final isAdmin = user?.role == 'admin';
+
+    return Scaffold(
+      backgroundColor: Colors.transparent, // Р¤РѕРЅ РёР· HomeScreen
+      body: StreamBuilder<List<NewsModel>>(
+        // Р•СЃР»Рё Р°РґРјРёРЅ, РїРѕРєР°Р·С‹РІР°РµРј РІСЃРµ РЅРѕРІРѕСЃС‚Рё, С‡С‚РѕР±С‹ РёР·Р±РµР¶Р°С‚СЊ РїСЂРѕР±Р»РµРј СЃ С„РёР»СЊС‚СЂР°С†РёРµР№ РїРѕ houseId
+        // РёР»Рё РµСЃР»Рё houseId Р°РґРјРёРЅР° РµС‰Рµ РЅРµ Р·Р°РіСЂСѓР·РёР»СЃСЏ РїРѕР»РЅРѕСЃС‚СЊСЋ.
+        stream: newsService.getNews(houseId: isAdmin ? null : user?.houseId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.newspaper, size: 80, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text('РќРѕРІРѕСЃС‚РµР№ РїРѕРєР° РЅРµС‚', style: TextStyle(fontSize: 18, color: Colors.grey)),
+                ],
+              ),
+            );
+          }
+
+          final newsList = snapshot.data!;
+          return InstagramRefreshIndicator(
+            isRefreshing: _isRefreshing,
+            onRefresh: _handleRefresh,
+            child: ListView.builder(
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              padding: const EdgeInsets.only(top: 16, bottom: 120, left: 16, right: 16),
+              itemCount: newsList.length,
+              itemBuilder: (context, index) {
+                final news = newsList[index];
+                return FadeInItem(
+                  index: index,
+                  child: _buildNewsCard(context, news, isAdmin, newsService),
+                );
+              },
+            ),
+          );
+        },
+      ),
+      floatingActionButton: isAdmin
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 110.0), // РџРѕРґРЅСЏР»Рё РєРЅРѕРїРєСѓ РІС‹С€Рµ РЅР°РІРёРіР°С†РёРё
+              child: AnimatedPressButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddNewsScreen()),
+                  );
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryPurple.withOpacity(0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add, color: Colors.white, size: 24),
+                    SizedBox(width: 8),
+                    Text('РќРѕРІРѕСЃС‚СЊ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
+                  ],
+                ),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  Widget _buildNewsCard(BuildContext context, NewsModel news, bool isAdmin, NewsService newsService) {
+    final formattedDate = DateFormat('dd.MM.yyyy HH:mm').format(news.createdAt);
+    
+    return GlassContainer(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    news.title,
+                    style: AppTheme.lightTheme.textTheme.titleLarge,
+                  ),
+                ),
+                if (isAdmin)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                    constraints: const BoxConstraints(),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _confirmDelete(context, news.id, newsService),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              news.content,
+              style: AppTheme.lightTheme.textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 16),
+            Divider(color: AppTheme.textSecondary.withOpacity(0.2)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.access_time, size: 14, color: Colors.grey.shade600),
+                    const SizedBox(width: 4),
+                    Text(
+                      formattedDate,
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Icon(Icons.person_outline, size: 14, color: Colors.grey.shade600),
+                    const SizedBox(width: 4),
+                    Text(
+                      news.authorName,
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+  }
+
+  void _confirmDelete(BuildContext context, String newsId, NewsService newsService) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('РЈРґР°Р»РµРЅРёРµ'),
+        content: const Text('Р’С‹ С‚РѕС‡РЅРѕ С…РѕС‚РёС‚Рµ СѓРґР°Р»РёС‚СЊ СЌС‚Сѓ РЅРѕРІРѕСЃС‚СЊ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('РћС‚РјРµРЅР°'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              newsService.deleteNews(newsId);
+              Navigator.pop(context);
+            },
+            child: const Text('РЈРґР°Р»РёС‚СЊ'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\polls_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../services/poll_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/poll_model.dart';
+import 'add_poll_screen.dart';
+import '../../widgets/fade_in_item.dart';
+import '../../widgets/instagram_refresh_indicator.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/animated_press_button.dart';
+import '../../widgets/animated_progress_bar.dart';
+import '../../core/theme.dart';
+
+class PollsScreen extends StatefulWidget {
+  const PollsScreen({super.key});
+
+  @override
+  State<PollsScreen> createState() => _PollsScreenState();
+}
+
+class _PollsScreenState extends State<PollsScreen> {
+  bool _isRefreshing = false;
+
+  Future<void> _handleRefresh() async {
+    setState(() => _isRefreshing = true);
+    
+    try {
+      await Future.delayed(const Duration(milliseconds: 1500));
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('РЎРїРёСЃРѕРє РіРѕР»РѕСЃРѕРІР°РЅРёР№ РѕР±РЅРѕРІР»С‘РЅ', textAlign: TextAlign.center),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.grey.shade800,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ', textAlign: TextAlign.center),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.redAccent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pollService = PollService();
+    final authService = Provider.of<AuthProvider>(context);
+    final user = authService.currentUser;
+    final isAdmin = user?.role == 'admin';
+
+    return Scaffold(
+      backgroundColor: Colors.transparent, // Р¤РѕРЅ РёР· HomeScreen
+      body: StreamBuilder<List<PollModel>>(
+        // Р•СЃР»Рё Р°РґРјРёРЅ, РїРѕРєР°Р·С‹РІР°РµРј РІСЃРµ РѕРїСЂРѕСЃС‹
+        stream: pollService.getPolls(houseId: isAdmin ? null : user?.houseId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.how_to_vote_outlined, size: 80, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text('Р“РѕР»РѕСЃРѕРІР°РЅРёР№ РїРѕРєР° РЅРµС‚', style: TextStyle(fontSize: 18, color: Colors.grey)),
+                ],
+              ),
+            );
+          }
+
+          final pollList = snapshot.data!;
+          return InstagramRefreshIndicator(
+            isRefreshing: _isRefreshing,
+            onRefresh: _handleRefresh,
+            child: ListView.builder(
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              padding: const EdgeInsets.only(top: 16, bottom: 120, left: 16, right: 16),
+              itemCount: pollList.length,
+              itemBuilder: (context, index) {
+                final poll = pollList[index];
+                return FadeInItem(
+                  index: index,
+                  child: PollCard(
+                    poll: poll,
+                    userId: user?.id ?? '',
+                    isAdmin: isAdmin,
+                    pollService: pollService,
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+      floatingActionButton: isAdmin
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 110.0),
+              child: AnimatedPressButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddPollScreen()),
+                  );
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryPurple.withOpacity(0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add, color: Colors.white, size: 24),
+                    SizedBox(width: 8),
+                    Text('РќРѕРІС‹Р№ РѕРїСЂРѕСЃ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
+                  ],
+                ),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+}
+
+class PollCard extends StatefulWidget {
+  final PollModel poll;
+  final String userId;
+  final bool isAdmin;
+  final PollService pollService;
+
+  const PollCard({
+    super.key,
+    required this.poll,
+    required this.userId,
+    required this.isAdmin,
+    required this.pollService,
+  });
+
+  @override
+  State<PollCard> createState() => _PollCardState();
+}
+
+class _PollCardState extends State<PollCard> {
+  bool _isProcessing = false;
+
+  void _confirmDelete(BuildContext context, String pollId) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('РЈРґР°Р»РµРЅРёРµ'),
+        content: const Text('РЈРґР°Р»РёС‚СЊ РіРѕР»РѕСЃРѕРІР°РЅРёРµ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('РћС‚РјРµРЅР°'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () {
+              widget.pollService.deletePoll(pollId);
+              Navigator.pop(context);
+            },
+            child: const Text('РЈРґР°Р»РёС‚СЊ'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final poll = widget.poll;
+    final formattedDate = DateFormat('dd.MM.yyyy HH:mm').format(poll.createdAt);
+    final hasVoted = poll.votedUsers.contains(widget.userId);
+    final totalVotes = poll.votedUsers.length;
+
+    return GlassContainer(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    poll.title,
+                    style: AppTheme.lightTheme.textTheme.titleLarge,
+                  ),
+                ),
+                if (widget.isAdmin)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                    constraints: const BoxConstraints(),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _confirmDelete(context, poll.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              poll.description,
+              style: AppTheme.lightTheme.textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 16),
+            ...poll.options.map((option) {
+              final count = poll.results[option] ?? 0;
+              final percent = totalVotes == 0 ? 0.0 : (count / totalVotes);
+              
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(child: Text(option, style: const TextStyle(fontWeight: FontWeight.w500))),
+                        Text('$count (${(percent * 100).toStringAsFixed(1)}%)'),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    AnimatedProgressBar(
+                      percentage: percent,
+                      height: 12,
+                      backgroundColor: Colors.white.withOpacity(0.5),
+                      progressColor: AppTheme.primaryPurple,
+                    ),
+                    if (!hasVoted)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: AnimatedPressButton(
+                          onPressed: _isProcessing 
+                            ? () {} 
+                            : () async {
+                                setState(() { _isProcessing = true; });
+                                try {
+                                  await widget.pollService.vote(poll.id, option, widget.userId);
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() { _isProcessing = false; });
+                                  }
+                                }
+                              },
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.6),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.primaryPurple.withOpacity(0.3)),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          child: Center(
+                            child: _isProcessing 
+                                ? const SizedBox(
+                                    height: 16, 
+                                    width: 16, 
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryPurple)
+                                  ) 
+                                : const Text('Р“РѕР»РѕСЃРѕРІР°С‚СЊ', style: TextStyle(color: AppTheme.primaryPurple, fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }).toList(),
+            const SizedBox(height: 16),
+            if (hasVoted)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.successGreen.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.successGreen.withOpacity(0.3)),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_circle, color: AppTheme.successGreen, size: 20),
+                    SizedBox(width: 8),
+                    Text('Р’Р°С€ РіРѕР»РѕСЃ СѓС‡С‚РµРЅ', style: TextStyle(color: AppTheme.successGreen, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+            Divider(color: Colors.grey.shade300),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'РџСЂРѕРіРѕР»РѕСЃРѕРІР°Р»Рѕ: $totalVotes',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  formattedDate,
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\profile_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/animated_press_button.dart';
+import '../../core/theme.dart';
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _nameController = TextEditingController();
+  final _apartmentController = TextEditingController();
+  final _entranceController = TextEditingController();
+  
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  void _loadUserData() {
+    final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+    if (user != null) {
+      _nameController.text = user.fullName;
+      _apartmentController.text = user.apartmentNumber;
+      _entranceController.text = user.entrance ?? '';
+    }
+
+    // РЎР»СѓС€Р°РµРј РёР·РјРµРЅРµРЅРёСЏ РїРѕР»РµР№
+    _nameController.addListener(_onFieldChanged);
+    _apartmentController.addListener(_onFieldChanged);
+    _entranceController.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (!_hasChanges) {
+      setState(() => _hasChanges = true);
+    }
+  }
+
+  bool _isSaving = false;
+  bool _hasChanges = false;
+  bool _isEditing = false;
+
+  Future<void> _saveProfile() async {
+    if (_nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Р¤РРћ РЅРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РїСѓСЃС‚С‹Рј')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      await authProvider.updateProfile(
+        fullName: _nameController.text.trim(),
+        apartmentNumber: _apartmentController.text.trim(),
+        entrance: _entranceController.text.trim().isNotEmpty ? _entranceController.text.trim() : null,
+        houseId: 'default_house', // РЈСЃС‚Р°РЅРѕРІР»РµРЅРѕ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ РґР»СЏ РѕРґРЅРѕРіРѕ Р–Рљ
+      );
+
+      if (mounted) {
+        setState(() {
+          _hasChanges = false;
+          _isSaving = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('РџСЂРѕС„РёР»СЊ СѓСЃРїРµС€РЅРѕ РѕР±РЅРѕРІР»С‘РЅ'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('РћС€РёР±РєР°: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _apartmentController.dispose();
+    _entranceController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final user = authProvider.currentUser;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent, // Р“Р»РѕР±Р°Р»СЊРЅС‹Р№ РіСЂР°РґРёРµРЅС‚
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          children: [
+            // РђРІР°С‚Р°СЂ Рё СЂРѕР»СЊ
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(top: 60, bottom: 40),
+              decoration: const BoxDecoration(
+                gradient: AppTheme.primaryGradient,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(40),
+                  bottomRight: Radius.circular(40),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.3),
+                          blurRadius: 30,
+                          spreadRadius: 5,
+                        ),
+                      ],
+                    ),
+                    child: CircleAvatar(
+                      radius: 50,
+                      backgroundColor: Colors.white.withOpacity(0.2),
+                      child: Text(
+                        user?.fullName.isNotEmpty == true ? user!.fullName[0].toUpperCase() : '?',
+                        style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    user?.email ?? '',
+                    style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      user?.role == 'admin' ? 'рџ‘‘ РџСЂРµРґСЃРµРґР°С‚РµР»СЊ РћРЎР' : 'рџЏ  Р–РёР»РµС†',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Р”Р°РЅРЅС‹Рµ РїСЂРѕС„РёР»СЏ
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: GlassContainer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // РЎРµРєС†РёСЏ: Р›РёС‡РЅС‹Рµ РґР°РЅРЅС‹Рµ
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildSectionTitle('Р›РёС‡РЅС‹Рµ РґР°РЅРЅС‹Рµ'),
+                      if (!_isEditing)
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _isEditing = true;
+                              _hasChanges = false;
+                            });
+                          },
+                          icon: const Icon(Icons.edit, size: 18),
+                          label: const Text('РР·РјРµРЅРёС‚СЊ'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  if (!_isEditing) ...[
+                    // Р РµР¶РёРј РїСЂРѕСЃРјРѕС‚СЂР°
+                    _buildInfoRow('Р¤РРћ', user?.fullName ?? '', Icons.person_outline),
+                    const SizedBox(height: 16),
+                    _buildSectionTitle('РђРґСЂРµСЃ РїСЂРѕР¶РёРІР°РЅРёСЏ'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: _buildInfoRow('РџРѕРґСЉРµР·Рґ', user?.entrance?.isNotEmpty == true ? user!.entrance! : '-', Icons.door_sliding_outlined)),
+                        const SizedBox(width: 16),
+                        Expanded(child: _buildInfoRow('РљРІР°СЂС‚РёСЂР°', user?.apartmentNumber ?? '-', Icons.door_front_door_outlined)),
+                      ],
+                    ),
+                  ] else ...[
+                    // Р РµР¶РёРј СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёСЏ
+                    _buildTextField(
+                      controller: _nameController,
+                      label: 'Р¤РРћ',
+                      icon: Icons.person_outline,
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // РЎРµРєС†РёСЏ: РђРґСЂРµСЃ
+                    _buildSectionTitle('РђРґСЂРµСЃ РїСЂРѕР¶РёРІР°РЅРёСЏ'),
+                    const SizedBox(height: 12),
+
+                    // РџРѕРґСЉРµР·Рґ Рё РљРІР°СЂС‚РёСЂР°
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _entranceController,
+                            label: 'РџРѕРґСЉРµР·Рґ',
+                            icon: Icons.door_sliding_outlined,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _apartmentController,
+                            label: 'РљРІР°СЂС‚РёСЂР°',
+                            icon: Icons.door_front_door_outlined,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // РљРЅРѕРїРєРё РЎРѕС…СЂР°РЅРёС‚СЊ Рё РћС‚РјРµРЅР°
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              setState(() {
+                                _isEditing = false;
+                                _hasChanges = false;
+                                _loadUserData(); // РЎР±СЂРѕСЃ РёР·РјРµРЅРµРЅРёР№
+                              });
+                            },
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Text('РћС‚РјРµРЅР°'),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _hasChanges && !_isSaving ? () {
+                              _saveProfile().then((_) {
+                                if (mounted && !_hasChanges) {
+                                  setState(() => _isEditing = false);
+                                }
+                              });
+                            } : null,
+                            icon: _isSaving 
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : const Icon(Icons.save, color: Colors.white, size: 20),
+                            label: const Text('РЎРѕС…СЂР°РЅРёС‚СЊ', style: TextStyle(color: Colors.white)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue.shade600,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  // РљРЅРѕРїРєР° РІС‹С…РѕРґР°
+                  AnimatedPressButton(
+                    onPressed: () async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          title: const Text('Р’С‹С…РѕРґ'),
+                          content: const Text('Р’С‹ СѓРІРµСЂРµРЅС‹, С‡С‚Рѕ С…РѕС‚РёС‚Рµ РІС‹Р№С‚Рё РёР· Р°РєРєР°СѓРЅС‚Р°?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: Text('РћС‚РјРµРЅР°', style: TextStyle(color: AppTheme.textSecondary)),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.accentRed,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Р’С‹Р№С‚Рё'),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (confirmed == true && mounted) {
+                        await authProvider.signOut();
+                      }
+                    },
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentRed.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.accentRed.withOpacity(0.3)),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: const Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.logout, color: AppTheme.accentRed),
+                          SizedBox(width: 8),
+                          Text('Р’С‹Р№С‚Рё РёР· Р°РєРєР°СѓРЅС‚Р°', style: TextStyle(color: AppTheme.accentRed, fontSize: 16, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: AppTheme.lightTheme.textTheme.titleLarge?.copyWith(fontSize: 18),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: AppTheme.primaryPurple),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+        ),
+        filled: true,
+        fillColor: Colors.white.withOpacity(0.4),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.5)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: AppTheme.primaryPurple, size: 24),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                const SizedBox(height: 4),
+                Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppTheme.textPrimary)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\requests_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../services/request_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/request_model.dart';
+import 'add_request_screen.dart';
+import 'request_details_screen.dart';
+import '../../widgets/glass_container.dart';
+import '../../widgets/animated_press_button.dart';
+import '../../core/theme.dart';
+import '../../widgets/fade_in_item.dart';
+import '../../widgets/instagram_refresh_indicator.dart';
+
+class RequestsScreen extends StatefulWidget {
+  const RequestsScreen({super.key});
+
+  @override
+  State<RequestsScreen> createState() => _RequestsScreenState();
+}
+
+class _RequestsScreenState extends State<RequestsScreen> with SingleTickerProviderStateMixin {
+  bool _isRefreshing = false;
+  late final RequestService _requestService;
+  late TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _requestService = RequestService();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleRefresh() async {
+    setState(() => _isRefreshing = true);
+    
+    try {
+      await Future.delayed(const Duration(milliseconds: 1500));
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('РЎРїРёСЃРѕРє Р·Р°СЏРІРѕРє РѕР±РЅРѕРІР»С‘РЅ', textAlign: TextAlign.center),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.grey.shade800,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ', textAlign: TextAlign.center),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.redAccent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final user = authProvider.currentUser;
+    final isAdmin = user?.role == 'admin';
+
+    return Scaffold(
+      backgroundColor: Colors.transparent, // Р¤РѕРЅ РёР· HomeScreen
+      body: SafeArea(
+        child: Column(
+          children: [
+            // TabBar
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withOpacity(0.2)),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicator: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: AppTheme.primaryPurple.withOpacity(0.5),
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                labelColor: Colors.white,
+                unselectedLabelColor: Colors.grey.shade400,
+                labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                tabs: const [
+                  Tab(text: 'РђРєС‚РёРІРЅС‹Рµ'),
+                  Tab(text: 'РСЃС‚РѕСЂРёСЏ'),
+                ],
+              ),
+            ),
+            
+            Expanded(
+              child: StreamBuilder<List<RequestModel>>(
+                stream: isAdmin
+                    ? _requestService.getAllRequests(houseId: user?.houseId)
+                    : _requestService.getMyRequests(user?.id ?? ''),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Text('РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё Р·Р°СЏРІРѕРє: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
+                      ),
+                    );
+                  }
+                  if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  
+                  final allRequests = snapshot.data ?? [];
+                  
+                  // Р Р°Р·РґРµР»СЏРµРј Р·Р°СЏРІРєРё РЅР° Р°РєС‚РёРІРЅС‹Рµ Рё РёСЃС‚РѕСЂРёСЋ
+                  final activeRequests = allRequests.where((r) => r.status != 'done' && r.status != 'Р РµС€РµРЅРѕ').toList();
+                  final historyRequests = allRequests.where((r) => r.status == 'done' || r.status == 'Р РµС€РµРЅРѕ').toList();
+                  
+                  // РџСЂРёРјРµРЅСЏРµРј РїРѕРёСЃРє РґР»СЏ РёСЃС‚РѕСЂРёРё
+                  final filteredHistory = historyRequests.where((r) {
+                    if (_searchQuery.isEmpty) return true;
+                    final q = _searchQuery.toLowerCase();
+                    return r.title.toLowerCase().contains(q) || 
+                           r.description.toLowerCase().contains(q) || 
+                           r.apartmentNumber.toLowerCase().contains(q) ||
+                           r.residentName.toLowerCase().contains(q);
+                  }).toList();
+
+                  return TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // Р’РєР»Р°РґРєР°: РђРєС‚РёРІРЅС‹Рµ
+                      _buildRequestList(activeRequests, isAdmin, user, emptyMessage: 'РђРєС‚РёРІРЅС‹С… Р·Р°СЏРІРѕРє РЅРµС‚'),
+                      
+                      // Р’РєР»Р°РґРєР°: РСЃС‚РѕСЂРёСЏ
+                      Column(
+                        children: [
+                          _buildSearchBar(),
+                          Expanded(
+                            child: _buildRequestList(filteredHistory, isAdmin, user, emptyMessage: 'РСЃС‚РѕСЂРёСЏ Р·Р°СЏРІРѕРє РїСѓСЃС‚Р°'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: !isAdmin
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 110.0),
+              child: AnimatedPressButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddRequestScreen()),
+                  );
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryPurple.withOpacity(0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add, color: Colors.white, size: 24),
+                    SizedBox(width: 8),
+                    Text('РќРѕРІР°СЏ Р·Р°СЏРІРєР°', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
+                  ],
+                ),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: GlassContainer(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        borderRadius: 16,
+        child: TextField(
+          controller: _searchController,
+          onChanged: (value) {
+            setState(() {
+              _searchQuery = value;
+            });
+          },
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'РџРѕРёСЃРє РїРѕ РёСЃС‚РѕСЂРёРё...',
+            hintStyle: TextStyle(color: Colors.grey.shade400),
+            border: InputBorder.none,
+            icon: Icon(Icons.search, color: Colors.grey.shade400),
+            suffixIcon: _searchQuery.isNotEmpty 
+              ? IconButton(
+                  icon: const Icon(Icons.clear, color: Colors.white70),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {
+                      _searchQuery = '';
+                    });
+                  },
+                )
+              : null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRequestList(List<RequestModel> requests, bool isAdmin, dynamic user, {required String emptyMessage}) {
+    if (requests.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.build_circle_outlined, size: 80, color: Colors.grey.shade400.withOpacity(0.5)),
+            const SizedBox(height: 16),
+            Text(emptyMessage, style: TextStyle(fontSize: 18, color: Colors.grey.shade400)),
+          ],
+        ),
+      );
+    }
+
+    return InstagramRefreshIndicator(
+      isRefreshing: _isRefreshing,
+      onRefresh: _handleRefresh,
+      child: ListView.builder(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        padding: const EdgeInsets.only(top: 8, bottom: 120, left: 16, right: 16),
+        itemCount: requests.length,
+        itemBuilder: (context, index) {
+          final request = requests[index];
+          return FadeInItem(
+            index: index,
+            child: _buildRequestCard(context, request, isAdmin, _requestService, user),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRequestCard(BuildContext context, RequestModel request, bool isAdmin, RequestService requestService, dynamic user) {
+    final formattedDate = DateFormat('dd.MM.yyyy HH:mm').format(request.createdAt);
+    
+    Color statusColor;
+    String statusText;
+    switch (request.status) {
+      case 'in_progress':
+      case 'Р’ СЂР°Р±РѕС‚Рµ':
+        statusColor = Colors.orange;
+        statusText = 'Р’ СЂР°Р±РѕС‚Рµ';
+        break;
+      case 'done':
+      case 'Р РµС€РµРЅРѕ':
+        statusColor = Colors.green;
+        statusText = 'Р РµС€РµРЅРѕ';
+        break;
+      default:
+        statusColor = Colors.redAccent;
+        statusText = 'РќРѕРІР°СЏ';
+    }
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => RequestDetailsScreen(request: request, isAdmin: isAdmin)),
+        );
+      },
+      behavior: HitTestBehavior.opaque,
+      child: GlassContainer(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    request.title,
+                    style: AppTheme.lightTheme.textTheme.titleLarge,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: statusColor.withOpacity(0.5)),
+                  ),
+                  child: Text(
+                    statusText,
+                    style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              request.description,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.lightTheme.textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
+            if (request.imageUrl != null) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  request.imageUrl!,
+                  height: 150,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Divider(color: AppTheme.textSecondary.withOpacity(0.2)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('РљРІ. ${request.apartmentNumber} (${request.residentName})', 
+                          style: TextStyle(color: Colors.grey.shade400, fontSize: 12, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 4),
+                      Text(formattedDate, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                if (isAdmin)
+                  PopupMenuButton<String>(
+                    onSelected: (newStatus) {
+                      requestService.updateRequestStatus(
+                        request.id,
+                        newStatus,
+                        oldStatus: request.status,
+                        userId: user?.id,
+                        userName: user?.fullName,
+                      );
+                    },
+                    icon: const Icon(Icons.more_vert, color: Colors.blue),
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(value: 'new', child: Text('РќРѕРІР°СЏ')),
+                      const PopupMenuItem(value: 'in_progress', child: Text('Р’ СЂР°Р±РѕС‚Рµ')),
+                      const PopupMenuItem(value: 'done', child: Text('Р РµС€РµРЅРѕ')),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\screens\home\request_details_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/request_model.dart';
+import '../../models/comment_model.dart';
+import '../../models/request_log_model.dart';
+import '../../services/request_service.dart';
+import '../../services/request_log_service.dart';
+import '../../providers/auth_provider.dart';
+import 'package:intl/intl.dart';
+
+class RequestDetailsScreen extends StatefulWidget {
+  final RequestModel request;
+  final bool isAdmin;
+
+  const RequestDetailsScreen({super.key, required this.request, required this.isAdmin});
+
+  @override
+  State<RequestDetailsScreen> createState() => _RequestDetailsScreenState();
+}
+
+class _RequestDetailsScreenState extends State<RequestDetailsScreen> with SingleTickerProviderStateMixin {
+  final _commentController = TextEditingController();
+  final _requestService = RequestService();
+  final _logService = RequestLogService();
+  bool _isSending = false;
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _sendComment() async {
+    if (_commentController.text.trim().isEmpty) return;
+
+    setState(() => _isSending = true);
+
+    try {
+      final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+      
+      final comment = CommentModel(
+        id: '',
+        requestId: widget.request.id,
+        text: _commentController.text.trim(),
+        userId: user?.id ?? '',
+        userName: user?.fullName ?? 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ',
+        createdAt: DateTime.now(),
+      );
+
+      await _requestService.addComment(widget.request.id, comment);
+      
+      _commentController.clear();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('РћС€РёР±РєР°: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Color statusColor;
+    String statusText;
+    switch (widget.request.status) {
+      case 'in_progress':
+      case 'Р’ СЂР°Р±РѕС‚Рµ':
+        statusColor = Colors.orange;
+        statusText = 'Р’ СЂР°Р±РѕС‚Рµ';
+        break;
+      case 'done':
+      case 'Р РµС€РµРЅРѕ':
+        statusColor = Colors.green;
+        statusText = 'Р РµС€РµРЅРѕ';
+        break;
+      default:
+        statusColor = Colors.redAccent;
+        statusText = 'РќРѕРІР°СЏ';
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Р”РµС‚Р°Р»Рё Р·Р°СЏРІРєРё'),
+        backgroundColor: Colors.blue.shade800,
+        foregroundColor: Colors.white,
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white60,
+          tabs: const [
+            Tab(icon: Icon(Icons.chat_bubble_outline), text: 'РћР±СЃСѓР¶РґРµРЅРёРµ'),
+            Tab(icon: Icon(Icons.history), text: 'РСЃС‚РѕСЂРёСЏ'),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          // Р—Р°РіРѕР»РѕРІРѕРє Р·Р°СЏРІРєРё (РІСЃРµРіРґР° РІРёРґРёРјС‹Р№)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4, offset: const Offset(0, 2))],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: Text(widget.request.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: statusColor.withOpacity(0.5)),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(widget.request.description, style: const TextStyle(fontSize: 15, height: 1.4, color: Colors.black87)),
+                if (widget.request.imageUrl != null) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(widget.request.imageUrl!, fit: BoxFit.cover, width: double.infinity, height: 150),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          // РЎРѕРґРµСЂР¶РёРјРѕРµ РІРєР»Р°РґРѕРє
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                // Р’РєР»Р°РґРєР° 1: РћР±СЃСѓР¶РґРµРЅРёРµ
+                _buildDiscussionTab(),
+                // Р’РєР»Р°РґРєР° 2: РСЃС‚РѕСЂРёСЏ
+                _buildHistoryTab(),
+              ],
+            ),
+          ),
+
+          // РџРѕР»Рµ РІРІРѕРґР° РєРѕРјРјРµРЅС‚Р°СЂРёСЏ (РїРѕРєР°Р·С‹РІР°РµРј С‚РѕР»СЊРєРѕ РЅР° РІРєР»Р°РґРєРµ В«РћР±СЃСѓР¶РґРµРЅРёРµВ»)
+          AnimatedBuilder(
+            animation: _tabController,
+            builder: (context, child) {
+              if (_tabController.index == 0) {
+                return _buildCommentInput();
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDiscussionTab() {
+    return StreamBuilder<List<CommentModel>>(
+      stream: _requestService.getComments(widget.request.id),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16.0),
+              child: Text('РџРѕРєР° РЅРµС‚ РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ. РќР°РїРёС€РёС‚Рµ РїРµСЂРІС‹Рј!', style: TextStyle(color: Colors.grey)),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: snapshot.data!.length,
+          itemBuilder: (context, index) {
+            final comment = snapshot.data![index];
+            final isMe = comment.userId == Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+            
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isMe ? Colors.blue.shade50 : Colors.grey.shade100,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(12),
+                  topRight: const Radius.circular(12),
+                  bottomLeft: isMe ? const Radius.circular(12) : const Radius.circular(0),
+                  bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(12),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(comment.userName, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isMe ? Colors.blue.shade700 : Colors.black87)),
+                      Text(DateFormat('dd.MM.yyyy HH:mm').format(comment.createdAt), style: const TextStyle(color: Colors.grey, fontSize: 10)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(comment.text, style: const TextStyle(fontSize: 14)),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildHistoryTab() {
+    return StreamBuilder<List<RequestLogModel>>(
+      stream: _logService.getLogsForRequest(widget.request.id),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16.0),
+              child: Text('РСЃС‚РѕСЂРёСЏ РґРµР№СЃС‚РІРёР№ РїРѕРєР° РїСѓСЃС‚Р°', style: TextStyle(color: Colors.grey)),
+            ),
+          );
+        }
+
+        final logs = snapshot.data!;
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: logs.length,
+          itemBuilder: (context, index) {
+            final log = logs[index];
+            return _buildLogItem(log, index == logs.length - 1);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildLogItem(RequestLogModel log, bool isLast) {
+    IconData icon;
+    Color iconColor;
+    switch (log.action) {
+      case 'created':
+        icon = Icons.add_circle;
+        iconColor = Colors.blue;
+        break;
+      case 'status_changed':
+        icon = Icons.swap_horiz;
+        iconColor = Colors.orange;
+        break;
+      case 'comment_added':
+        icon = Icons.chat_bubble;
+        iconColor = Colors.green;
+        break;
+      default:
+        icon = Icons.info;
+        iconColor = Colors.grey;
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Р›РёРЅРёСЏ С‚Р°Р№РјР»Р°Р№РЅР°
+        Column(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 18, color: iconColor),
+            ),
+            if (!isLast)
+              Container(
+                width: 2,
+                height: 40,
+                color: Colors.grey.shade300,
+              ),
+          ],
+        ),
+        const SizedBox(width: 12),
+        // РЎРѕРґРµСЂР¶РёРјРѕРµ Р»РѕРіР°
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  log.description,
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      log.userName,
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                    ),
+                    Text(
+                      DateFormat('dd.MM.yyyy HH:mm').format(log.createdAt),
+                      style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCommentInput() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4, offset: const Offset(0, -1))],
+      ),
+      child: SafeArea(
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _commentController,
+                decoration: InputDecoration(
+                  hintText: 'РќР°РїРёСЃР°С‚СЊ СЃРѕРѕР±С‰РµРЅРёРµ...',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                  filled: true,
+                  fillColor: Colors.grey.shade100,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _isSending 
+                ? const Padding(
+                    padding: EdgeInsets.all(12.0),
+                    child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : IconButton(
+                    icon: const Icon(Icons.send, color: Colors.blue),
+                    onPressed: _sendComment,
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\services\auth_service.dart
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:smart_hoa/models/user_model.dart';
+import 'package:smart_hoa/models/house_model.dart';
+
+class AuthService {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  Future<AppUser?> getUserData(String uid) async {
+    final doc = await _firestore.collection('users').doc(uid).get();
+    if (doc.exists) {
+      return AppUser.fromMap(doc.data()!, doc.id);
+    }
+    return null;
+  }
+
+  String _translateAuthError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'user-not-found':
+        return 'РўР°РєРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РЅРµ СЃСѓС‰РµСЃС‚РІСѓРµС‚.';
+      case 'wrong-password':
+        return 'РќРµРІРµСЂРЅС‹Р№ РїР°СЂРѕР»СЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰Рµ СЂР°Р·.';
+      case 'invalid-email':
+        return 'РќРµРІРµСЂРЅС‹Р№ С„РѕСЂРјР°С‚ СЌР»РµРєС‚СЂРѕРЅРЅРѕР№ РїРѕС‡С‚С‹.';
+      case 'user-disabled':
+        return 'Р­С‚РѕС‚ Р°РєРєР°СѓРЅС‚ Р±С‹Р» Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅ.';
+      case 'email-already-in-use':
+        return 'Р­С‚РѕС‚ email СѓР¶Рµ Р·Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РЅ.';
+      case 'weak-password':
+        return 'РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј Р»РµРіРєРёР№. Р”РѕР±Р°РІСЊС‚Рµ С†РёС„СЂС‹ РёР»Рё СЃРїРµС†СЃРёРјРІРѕР»С‹.';
+      case 'invalid-credential':
+        return 'РќРµРІРµСЂРЅС‹Рµ РґР°РЅРЅС‹Рµ РґР»СЏ РІС…РѕРґР° (РЅРµРїСЂР°РІРёР»СЊРЅР°СЏ РїРѕС‡С‚Р° РёР»Рё РїР°СЂРѕР»СЊ).';
+      default:
+        return 'РџСЂРѕРёР·РѕС€Р»Р° РѕС€РёР±РєР°: \${e.message}';
+    }
+  }
+
+  Future<String?> signIn(String email, String password) async {
+    try {
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _translateAuthError(e);
+    }
+  }
+
+  Future<String?> register({
+    required String email,
+    required String password,
+    required String fullName,
+    required String apartmentNumber,
+    String? entrance,
+    String? houseId,
+    bool isAdmin = false,
+  }) async {
+    try {
+      UserCredential cred = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      AppUser newUser = AppUser(
+        id: cred.user!.uid,
+        email: email,
+        role: isAdmin ? 'admin' : 'resident',
+        fullName: fullName,
+        apartmentNumber: apartmentNumber,
+        entrance: entrance,
+        houseId: houseId,
+      );
+
+      await _firestore.collection('users').doc(cred.user!.uid).set(newUser.toMap());
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _translateAuthError(e);
+    }
+  }
+
+  Future<void> signOut() async {
+    await _auth.signOut();
+  }
+
+  // РџРѕР»СѓС‡РµРЅРёРµ СЃРїРёСЃРєР° РґРѕРјРѕРІ РґР»СЏ РІС‹Р±РѕСЂР° РїСЂРё СЂРµРіРёСЃС‚СЂР°С†РёРё
+  Future<List<HouseModel>> getHouses() async {
+    final snapshot = await _firestore.collection('houses').orderBy('name').get();
+    return snapshot.docs
+        .map((doc) => HouseModel.fromMap(doc.data(), doc.id))
+        .toList();
+  }
+
+  // РџРѕР»СѓС‡РµРЅРёРµ РґР°РЅРЅС‹С… РѕРґРЅРѕРіРѕ РґРѕРјР°
+  Future<HouseModel?> getHouse(String houseId) async {
+    final doc = await _firestore.collection('houses').doc(houseId).get();
+    if (doc.exists) {
+      return HouseModel.fromMap(doc.data()!, doc.id);
+    }
+    return null;
+  }
+
+  // РћР±РЅРѕРІР»РµРЅРёРµ РїСЂРѕС„РёР»СЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
+  Future<void> updateProfile({
+    required String uid,
+    required String fullName,
+    required String apartmentNumber,
+    String? entrance,
+    String? houseId,
+  }) async {
+    final Map<String, dynamic> data = {
+      'fullName': fullName,
+      'apartmentNumber': apartmentNumber,
+    };
+    if (entrance != null) data['entrance'] = entrance;
+    if (houseId != null) data['houseId'] = houseId;
+
+    await _firestore.collection('users').doc(uid).update(data);
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\services\news_service.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/news_model.dart';
+
+class NewsService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // РџРѕР»СѓС‡РµРЅРёРµ РїРѕС‚РѕРєР° РЅРѕРІРѕСЃС‚РµР№, РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ С„РёР»СЊС‚СЂР°С†РёСЏ РїРѕ РґРѕРјСѓ
+  Stream<List<NewsModel>> getNews({String? houseId}) {
+    Query<Map<String, dynamic>> query = _firestore.collection('news');
+
+    // Temporarily disabled to ensure all old news appears
+    // if (houseId != null && houseId.isNotEmpty) {
+    //   query = query.where('houseId', isEqualTo: houseId);
+    // }
+
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => NewsModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  // Р”РѕР±Р°РІР»РµРЅРёРµ РЅРѕРІРѕСЃС‚Рё
+  Future<void> addNews(NewsModel news) async {
+    await _firestore.collection('news').add(news.toMap());
+  }
+
+  // РЈРґР°Р»РµРЅРёРµ РЅРѕРІРѕСЃС‚Рё (РґР»СЏ РїСЂРµРґСЃРµРґР°С‚РµР»СЏ)
+  Future<void> deleteNews(String id) async {
+    await _firestore.collection('news').doc(id).delete();
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\services\poll_service.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/poll_model.dart';
+
+class PollService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // РџРѕР»СѓС‡РµРЅРёРµ РѕРїСЂРѕСЃРѕРІ, РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ С„РёР»СЊС‚СЂР°С†РёСЏ РїРѕ РґРѕРјСѓ
+  Stream<List<PollModel>> getPolls({String? houseId}) {
+    Query<Map<String, dynamic>> query = _firestore.collection('polls');
+
+    // Temporarily disabled to ensure all old polls appears
+    // if (houseId != null && houseId.isNotEmpty) {
+    //   query = query.where('houseId', isEqualTo: houseId);
+    // }
+
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => PollModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  Future<void> createPoll(PollModel poll) async {
+    await _firestore.collection('polls').add(poll.toMap());
+  }
+
+  Future<void> vote(String pollId, String option, String userId) async {
+    final docRef = _firestore.collection('polls').doc(pollId);
+    
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(docRef);
+      if (!snapshot.exists) return;
+      
+      final poll = PollModel.fromMap(snapshot.data()!, snapshot.id);
+      
+      if (poll.votedUsers.contains(userId)) {
+        throw Exception('Р’С‹ СѓР¶Рµ РїСЂРѕРіРѕР»РѕСЃРѕРІР°Р»Рё');
+      }
+      
+      final updatedResults = Map<String, int>.from(poll.results);
+      updatedResults[option] = (updatedResults[option] ?? 0) + 1;
+      
+      final updatedVotedUsers = List<String>.from(poll.votedUsers);
+      updatedVotedUsers.add(userId);
+      
+      transaction.update(docRef, {
+        'results': updatedResults,
+        'votedUsers': updatedVotedUsers,
+      });
+    });
+  }
+
+  Future<void> deletePoll(String id) async {
+    await _firestore.collection('polls').doc(id).delete();
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\services\request_log_service.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/request_log_model.dart';
+
+class RequestLogService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // Р”РѕР±Р°РІР»РµРЅРёРµ Р·Р°РїРёСЃРё РІ Р»РѕРі
+  Future<void> addLog(RequestLogModel log) async {
+    await _firestore.collection('request_logs').add(log.toMap());
+  }
+
+  // РџРѕР»СѓС‡РµРЅРёРµ Р»РѕРіРѕРІ РґР»СЏ РєРѕРЅРєСЂРµС‚РЅРѕР№ Р·Р°СЏРІРєРё (РѕС‚ РЅРѕРІС‹С… Рє СЃС‚Р°СЂС‹Рј)
+  Stream<List<RequestLogModel>> getLogsForRequest(String requestId) {
+    return _firestore
+        .collection('request_logs')
+        .where('requestId', isEqualTo: requestId)
+        .snapshots()
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => RequestLogModel.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list;
+        });
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\services\request_service.dart
+
+import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import '../models/request_model.dart';
+import '../models/comment_model.dart';
+import '../models/request_log_model.dart';
+import 'request_log_service.dart';
+
+class RequestService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final RequestLogService _logService = RequestLogService();
+
+  // РџРѕР»СѓС‡РµРЅРёРµ Р·Р°СЏРІРѕРє РєРѕРЅРєСЂРµС‚РЅРѕРіРѕ Р¶РёР»СЊС†Р°
+  Stream<List<RequestModel>> getMyRequests(String residentId) {
+    return _firestore
+        .collection('requests')
+        .where('residentId', isEqualTo: residentId)
+        .snapshots()
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => RequestModel.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list;
+        });
+  }
+
+  // РџРѕР»СѓС‡РµРЅРёРµ Р’РЎР•РҐ Р·Р°СЏРІРѕРє (РґР»СЏ РїСЂРµРґСЃРµРґР°С‚РµР»СЏ), РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ С„РёР»СЊС‚СЂР°С†РёСЏ РїРѕ РґРѕРјСѓ
+  Stream<List<RequestModel>> getAllRequests({String? houseId}) {
+    Query<Map<String, dynamic>> query = _firestore.collection('requests');
+
+    // Temporarily disabled to check if requests appear regardless of houseId
+    // if (houseId != null && houseId.isNotEmpty) {
+    //   query = query.where('houseId', isEqualTo: houseId);
+    // }
+
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => RequestModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  // Р“РµРЅРµСЂР°С†РёСЏ РЅРѕРІРѕРіРѕ ID
+  String getNewRequestId() {
+    return _firestore.collection('requests').doc().id;
+  }
+
+  // РЎРѕР·РґР°РЅРёРµ РЅРѕРІРѕР№ Р·Р°СЏРІРєРё (+ Р»РѕРі)
+  Future<String> createRequest(RequestModel request, {String? docId, String? userName}) async {
+    String finalId;
+    if (docId != null) {
+      await _firestore.collection('requests').doc(docId).set(request.toMap());
+      finalId = docId;
+    } else {
+      final docRef = await _firestore.collection('requests').add(request.toMap());
+      finalId = docRef.id;
+    }
+
+    // Р›РѕРіРёСЂРѕРІР°РЅРёРµ СЃРѕР·РґР°РЅРёСЏ Р·Р°СЏРІРєРё
+    await _logService.addLog(RequestLogModel(
+      id: '',
+      requestId: finalId,
+      action: 'created',
+      description: 'Р—Р°СЏРІРєР° СЃРѕР·РґР°РЅР°: ${request.title}',
+      userId: request.residentId,
+      userName: userName ?? request.residentName,
+      createdAt: DateTime.now(),
+    ));
+
+    return finalId;
+  }
+
+  // РћР±РЅРѕРІР»РµРЅРёРµ СЃС‚Р°С‚СѓСЃР° Р·Р°СЏРІРєРё (+ Р»РѕРі)
+  Future<void> updateRequestStatus(String requestId, String newStatus, {String? oldStatus, String? userId, String? userName}) async {
+    await _firestore.collection('requests').doc(requestId).update({
+      'status': newStatus,
+    });
+
+    // Р›РѕРіРёСЂРѕРІР°РЅРёРµ СЃРјРµРЅС‹ СЃС‚Р°С‚СѓСЃР°
+    String statusTextOld = _translateStatus(oldStatus ?? '');
+    String statusTextNew = _translateStatus(newStatus);
+
+    await _logService.addLog(RequestLogModel(
+      id: '',
+      requestId: requestId,
+      action: 'status_changed',
+      description: 'РЎС‚Р°С‚СѓСЃ РёР·РјРµРЅС‘РЅ: $statusTextOld в†’ $statusTextNew',
+      userId: userId ?? '',
+      userName: userName ?? 'РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ',
+      createdAt: DateTime.now(),
+      oldStatus: oldStatus,
+      newStatus: newStatus,
+    ));
+  }
+
+  String _translateStatus(String status) {
+    switch (status) {
+      case 'new': return 'РќРѕРІР°СЏ';
+      case 'in_progress': return 'Р’ СЂР°Р±РѕС‚Рµ';
+      case 'done': return 'Р РµС€РµРЅРѕ';
+      default: return status;
+    }
+  }
+
+  // Р—Р°РіСЂСѓР·РєР° С„РѕС‚Рѕ РІ Storage
+  Future<String> uploadRequestImage(File imageFile, String requestId) async {
+    final storageRef = FirebaseStorage.instance.ref().child('requests').child('$requestId.jpg');
+    final uploadTask = await storageRef.putFile(imageFile);
+    return await uploadTask.ref.getDownloadURL();
+  }
+
+  // РџРѕР»СѓС‡РµРЅРёРµ РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ Рє Р·Р°СЏРІРєРµ
+  Stream<List<CommentModel>> getComments(String requestId) {
+    return _firestore
+        .collection('requests')
+        .doc(requestId)
+        .collection('comments')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => CommentModel.fromMap(doc.data(), doc.id))
+            .toList());
+  }
+
+  // Р”РѕР±Р°РІР»РµРЅРёРµ РєРѕРјРјРµРЅС‚Р°СЂРёСЏ (+ Р»РѕРі)
+  Future<void> addComment(String requestId, CommentModel comment) async {
+    await _firestore
+        .collection('requests')
+        .doc(requestId)
+        .collection('comments')
+        .add(comment.toMap());
+
+    // Р›РѕРіРёСЂРѕРІР°РЅРёРµ РґРѕР±Р°РІР»РµРЅРёСЏ РєРѕРјРјРµРЅС‚Р°СЂРёСЏ
+    await _logService.addLog(RequestLogModel(
+      id: '',
+      requestId: requestId,
+      action: 'comment_added',
+      description: 'Р”РѕР±Р°РІР»РµРЅ РєРѕРјРјРµРЅС‚Р°СЂРёР№',
+      userId: comment.userId,
+      userName: comment.userName,
+      createdAt: DateTime.now(),
+    ));
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\widgets\animated_press_button.dart
+
+import 'package:flutter/material.dart';
+
+class AnimatedPressButton extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onPressed;
+  final EdgeInsetsGeometry padding;
+  final BoxDecoration? decoration;
+  final double scaleDown;
+
+  const AnimatedPressButton({
+    super.key,
+    required this.child,
+    required this.onPressed,
+    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    this.decoration,
+    this.scaleDown = 0.95,
+  });
+
+  @override
+  State<AnimatedPressButton> createState() => _AnimatedPressButtonState();
+}
+
+class _AnimatedPressButtonState extends State<AnimatedPressButton> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+      reverseDuration: const Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: widget.scaleDown).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onTapDown(TapDownDetails details) {
+    _controller.forward();
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    _controller.reverse();
+    widget.onPressed();
+  }
+
+  void _onTapCancel() {
+    _controller.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: _onTapDown,
+      onTapUp: _onTapUp,
+      onTapCancel: _onTapCancel,
+      behavior: HitTestBehavior.opaque,
+      child: ScaleTransition(
+        scale: _scaleAnimation,
+        child: Container(
+          padding: widget.padding,
+          decoration: widget.decoration ?? BoxDecoration(
+            color: Theme.of(context).primaryColor,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).primaryColor.withOpacity(0.4),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\widgets\animated_progress_bar.dart
+
+import 'package:flutter/material.dart';
+
+class AnimatedProgressBar extends StatefulWidget {
+  final double percentage; // 0.0 to 1.0
+  final double height;
+  final Color backgroundColor;
+  final Color progressColor;
+  final Duration duration;
+
+  const AnimatedProgressBar({
+    super.key,
+    required this.percentage,
+    this.height = 12.0,
+    this.backgroundColor = const Color(0xFFE0E0E0),
+    this.progressColor = Colors.blue,
+    this.duration = const Duration(milliseconds: 1000),
+  });
+
+  @override
+  State<AnimatedProgressBar> createState() => _AnimatedProgressBarState();
+}
+
+class _AnimatedProgressBarState extends State<AnimatedProgressBar> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    _animation = Tween<double>(begin: 0.0, end: widget.percentage).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+    _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.percentage != widget.percentage) {
+      _animation = Tween<double>(begin: _animation.value, end: widget.percentage).animate(
+        CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+      );
+      _controller.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return Container(
+          height: widget.height,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: widget.backgroundColor,
+            borderRadius: BorderRadius.circular(widget.height / 2),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: constraints.maxWidth * _animation.value,
+                  decoration: BoxDecoration(
+                    color: widget.progressColor,
+                    borderRadius: BorderRadius.circular(widget.height / 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: widget.progressColor.withOpacity(0.5),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\widgets\fade_in_item.dart
+
+import 'package:flutter/material.dart';
+
+class FadeInItem extends StatefulWidget {
+  final Widget child;
+  final int index;
+  const FadeInItem({super.key, required this.child, required this.index});
+
+  @override
+  State<FadeInItem> createState() => _FadeInItemState();
+}
+
+class _FadeInItemState extends State<FadeInItem> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _opacity;
+  late Animation<Offset> _offset;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _offset = Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    
+    Future.delayed(Duration(milliseconds: 60 * (widget.index % 15)), () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(
+        position: _offset,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\widgets\glass_container.dart
+
+import 'dart:ui';
+import 'package:flutter/material.dart';
+
+class GlassContainer extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final double blurRadius;
+  final double borderRadius;
+  final Color? color;
+  final BoxBorder? border;
+
+  const GlassContainer({
+    super.key,
+    required this.child,
+    this.padding,
+    this.margin,
+    this.blurRadius = 15.0,
+    this.borderRadius = 24.0,
+    this.color,
+    this.border,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
+          child: Container(
+            padding: padding ?? const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: color ?? Colors.white.withOpacity(0.4),
+              border: border ?? Border.all(
+                color: Colors.white.withOpacity(0.6),
+                width: 1.5,
+              ),
+              gradient: color == null ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(0.6),
+                  Colors.white.withOpacity(0.2),
+                ],
+              ) : null,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// File: C:\android studio project\Curs_project_Antigravity\lib\widgets\instagram_refresh_indicator.dart
+
+import 'package:flutter/material.dart';
+
+class InstagramRefreshIndicator extends StatelessWidget {
+  final bool isRefreshing;
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  const InstagramRefreshIndicator({
+    super.key,
+    required this.isRefreshing,
+    required this.onRefresh,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        RefreshIndicator(
+          color: Colors.blue.shade800, // РЎРґРµР»Р°РµРј РµРіРѕ РІРёРґРёРјС‹Рј, РЅРѕ РЅРµР±РѕР»СЊС€РёРј
+          backgroundColor: Colors.white,
+          displacement: 40,
+          strokeWidth: 2,
+          onRefresh: onRefresh,
+          notificationPredicate: (notification) {
+            // РўРѕР»СЊРєРѕ РґР»СЏ РѕСЃРЅРѕРІРЅРѕРіРѕ СЃРєСЂРѕР»Р»Р° Рё С‚РѕР»СЊРєРѕ СЃРІРµСЂС…Сѓ
+            return notification.depth == 0;
+          },
+          child: child,
+        ),
+        // РљР°СЃС‚РѕРјРЅС‹Р№ РёРЅРґРёРєР°С‚РѕСЂ Р·Р°РіСЂСѓР·РєРё "РєР°Рє РІ Instagram"
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutBack,
+          top: isRefreshing ? 20 : -100,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.blue.shade800,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'РћР±РЅРѕРІР»РµРЅРёРµ...',
+                    style: TextStyle(
+                      color: Colors.blue.shade800,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

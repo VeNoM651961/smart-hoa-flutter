@@ -1,4 +1,4 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:provider/provider.dart';
@@ -18,7 +18,7 @@ void main() async {
     if (message.notification != null) {
       scaffoldMessengerKey.currentState?.showSnackBar(
         SnackBar(
-          content: Text('\${message.notification!.title ?? ''}: \${message.notification!.body ?? ''}'),
+          content: Text('${message.notification!.title ?? ''}: ${message.notification!.body ?? ''}'),
           duration: const Duration(seconds: 4),
           backgroundColor: Colors.blue.shade800,
         )
@@ -48,7 +48,6 @@ class SmartHoaApp extends StatelessWidget {
     );
   }
 }
-
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
 
@@ -56,9 +55,12 @@ class AuthWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     final authService = Provider.of<AuthProvider>(context);
     
-    // Если пользователь загружается или данные еще не подтянулись, показываем индикатор
     if (authService.isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
 
     if (authService.currentUser != null) {

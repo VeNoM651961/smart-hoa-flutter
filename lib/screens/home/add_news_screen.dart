@@ -97,13 +97,13 @@ class _AddNewsScreenState extends State<AddNewsScreen> {
                     style: const TextStyle(color: AppTheme.textPrimary),
                     decoration: InputDecoration(
                       labelText: 'Заголовок',
-                      labelStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.8)),
+                      labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.15),
+                      fillColor: Colors.white.withOpacity(0.15),
                     ),
                   ),
                 ),
@@ -119,13 +119,13 @@ class _AddNewsScreenState extends State<AddNewsScreen> {
                       style: const TextStyle(color: AppTheme.textPrimary),
                       decoration: InputDecoration(
                         labelText: 'Текст новости',
-                        labelStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.8)),
+                        labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
                         ),
                         filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.15),
+                        fillColor: Colors.white.withOpacity(0.15),
                         alignLabelWithHint: true,
                       ),
                     ),
@@ -140,7 +140,7 @@ class _AddNewsScreenState extends State<AddNewsScreen> {
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryPurple.withValues(alpha: 0.3),
+                        color: AppTheme.primaryPurple.withOpacity(0.3),
                         blurRadius: 12,
                         offset: const Offset(0, 6),
                       ),

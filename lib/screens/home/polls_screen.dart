@@ -8,7 +8,8 @@ import 'add_poll_screen.dart';
 import '../../widgets/fade_in_item.dart';
 import '../../widgets/instagram_refresh_indicator.dart';
 import '../../widgets/glass_container.dart';
-import '../../widgets/animated_press_button.dart';
+import '../../widgets/glow_button.dart';
+import '../../widgets/animated_card.dart';
 import '../../widgets/animated_progress_bar.dart';
 import '../../core/theme.dart';
 
@@ -24,40 +25,8 @@ class _PollsScreenState extends State<PollsScreen> {
 
   Future<void> _handleRefresh() async {
     setState(() => _isRefreshing = true);
-    
-    try {
-      await Future.delayed(const Duration(milliseconds: 1500));
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Список голосований обновлён', textAlign: TextAlign.center),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.grey.shade800,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Не удалось обновить', textAlign: TextAlign.center),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.redAccent,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isRefreshing = false);
-      }
-    }
+    await Future.delayed(const Duration(milliseconds: 1500));
+    if (mounted) setState(() => _isRefreshing = false);
   }
 
   @override
@@ -68,87 +37,104 @@ class _PollsScreenState extends State<PollsScreen> {
     final isAdmin = user?.role == 'admin';
 
     return Scaffold(
-      backgroundColor: Colors.transparent, // Фон из HomeScreen
-      body: StreamBuilder<List<PollModel>>(
-        stream: pollService.getPolls(houseId: user?.houseId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.how_to_vote_outlined, size: 80, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text('Голосований пока нет', style: TextStyle(fontSize: 18, color: Colors.grey)),
-                ],
-              ),
-            );
-          }
-
-          final pollList = snapshot.data!;
-          return InstagramRefreshIndicator(
-            isRefreshing: _isRefreshing,
-            onRefresh: _handleRefresh,
-            child: ListView.builder(
-              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              padding: const EdgeInsets.only(top: 16, bottom: 100, left: 16, right: 16),
-              itemCount: pollList.length,
-              itemBuilder: (context, index) {
-                final poll = pollList[index];
-                return FadeInItem(
-                  index: index,
-                  child: PollCard(
-                    poll: poll,
-                    userId: user?.id ?? '',
-                    isAdmin: isAdmin,
-                    pollService: pollService,
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      ),
+      backgroundColor: Colors.transparent,
       floatingActionButton: isAdmin
           ? Padding(
-              padding: const EdgeInsets.only(bottom: 80.0),
-              child: AnimatedPressButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AddPollScreen()),
-                  );
-                },
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.primaryGradient,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primaryPurple.withValues(alpha: 0.4),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add, color: Colors.white, size: 24),
-                    SizedBox(width: 8),
-                    Text('Новый опрос', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
-                  ],
+              padding: const EdgeInsets.only(bottom: 16),
+              child: GlowButton(
+                label: 'Новый опрос',
+                icon: Icons.add_rounded,
+                gradient: AppTheme.mintGradient,
+                glowColor: AppTheme.accentMint,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AddPollScreen()),
                 ),
               ),
             )
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Заголовок
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Text('Голосования',
+                  style: Theme.of(context).textTheme.displayMedium),
+            ),
+
+            // Список
+            Expanded(
+              child: StreamBuilder<List<PollModel>>(
+                stream: pollService.getPolls(houseId: isAdmin ? null : user?.houseId),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                        child: CircularProgressIndicator(color: AppTheme.accentMint));
+                  }
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return _buildEmpty();
+                  }
+
+                  final pollList = snapshot.data!;
+                  return InstagramRefreshIndicator(
+                    isRefreshing: _isRefreshing,
+                    onRefresh: _handleRefresh,
+                    child: ListView.builder(
+                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                      itemCount: pollList.length,
+                      itemBuilder: (context, index) {
+                        final poll = pollList[index];
+                        return FadeInItem(
+                          index: index,
+                          child: PollCard(
+                            poll: poll,
+                            userId: user?.id ?? '',
+                            isAdmin: isAdmin,
+                            pollService: pollService,
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmpty() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: AppTheme.accentMint.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.how_to_vote_rounded, size: 52, color: AppTheme.accentMint),
+          ),
+          const SizedBox(height: 16),
+          const Text('Голосований пока нет',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+          const SizedBox(height: 8),
+          const Text('Следите за обновлениями',
+              style: TextStyle(color: AppTheme.textMuted, fontSize: 14)),
+        ],
+      ),
     );
   }
 }
+
+// ── Poll Card ─────────────────────────────────────────────────────────────────
 
 class PollCard extends StatefulWidget {
   final PollModel poll;
@@ -171,23 +157,42 @@ class PollCard extends StatefulWidget {
 class _PollCardState extends State<PollCard> {
   bool _isProcessing = false;
 
-  void _confirmDelete(BuildContext context, String pollId) {
+  // Иконка/цвет по теме опроса
+  _PollTheme get _pollTheme {
+    final t = widget.poll.title.toLowerCase();
+    if (t.contains('паркинг') || t.contains('парк')) {
+      return _PollTheme(Icons.local_parking_rounded, AppTheme.accentBlue, AppTheme.blueGradient);
+    }
+    if (t.contains('камер') || t.contains('безопасн')) {
+      return _PollTheme(Icons.videocam_rounded, AppTheme.primaryPurple, AppTheme.primaryGradient);
+    }
+    if (t.contains('ремонт') || t.contains('строит')) {
+      return _PollTheme(Icons.construction_rounded, AppTheme.accentOrange, AppTheme.orangeGradient);
+    }
+    if (t.contains('зелен') || t.contains('двор') || t.contains('клумб')) {
+      return _PollTheme(Icons.local_florist_rounded, AppTheme.accentMint, AppTheme.mintGradient);
+    }
+    return _PollTheme(Icons.how_to_vote_rounded, AppTheme.primaryPurple, AppTheme.primaryGradient);
+  }
+
+  // Дни до окончания
+  int _daysLeft() {
+    final deadline = widget.poll.createdAt.add(const Duration(days: 7));
+    return deadline.difference(DateTime.now()).inDays.clamp(0, 7);
+  }
+
+  void _confirmDelete(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Удаление'),
         content: const Text('Удалить голосование?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Отмена'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-            onPressed: () {
-              widget.pollService.deletePoll(pollId);
-              Navigator.pop(context);
-            },
+            onPressed: () { widget.pollService.deletePoll(widget.poll.id); Navigator.pop(ctx); },
             child: const Text('Удалить'),
           ),
         ],
@@ -198,141 +203,255 @@ class _PollCardState extends State<PollCard> {
   @override
   Widget build(BuildContext context) {
     final poll = widget.poll;
-    final formattedDate = DateFormat('dd.MM.yyyy HH:mm').format(poll.createdAt);
+    final theme = _pollTheme;
     final hasVoted = poll.votedUsers.contains(widget.userId);
     final totalVotes = poll.votedUsers.length;
+    final daysLeft = _daysLeft();
+    final timerProgress = 1.0 - (daysLeft / 7.0);
 
-    return GlassContainer(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      child: Column(
+    return AnimatedCard(
+      margin: const EdgeInsets.only(bottom: 20),
+      child: GlassContainer(
+        padding: EdgeInsets.zero,
+        borderRadius: AppTheme.radiusXl,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    poll.title,
-                    style: AppTheme.lightTheme.textTheme.titleLarge,
-                  ),
-                ),
-                if (widget.isAdmin)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.zero,
-                    onPressed: () => _confirmDelete(context, poll.id),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              poll.description,
-              style: AppTheme.lightTheme.textTheme.bodyLarge?.copyWith(height: 1.5),
-            ),
-            const SizedBox(height: 16),
-            ...poll.options.map((option) {
-              final count = poll.results[option] ?? 0;
-              final percent = totalVotes == 0 ? 0.0 : (count / totalVotes);
-              
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: Text(option, style: const TextStyle(fontWeight: FontWeight.w500))),
-                        Text('$count (${(percent * 100).toStringAsFixed(1)}%)'),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    AnimatedProgressBar(
-                      percentage: percent,
-                      height: 12,
-                      backgroundColor: Colors.white.withOpacity(0.5),
-                      progressColor: AppTheme.primaryPurple,
-                    ),
-                    if (!hasVoted)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: AnimatedPressButton(
-                          onPressed: _isProcessing 
-                            ? () {} 
-                            : () async {
-                                setState(() { _isProcessing = true; });
-                                try {
-                                  await widget.pollService.vote(poll.id, option, widget.userId);
-                                } catch (e) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                                  }
-                                } finally {
-                                  if (mounted) {
-                                    setState(() { _isProcessing = false; });
-                                  }
-                                }
-                              },
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.primaryPurple.withOpacity(0.3)),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                          child: Center(
-                            child: _isProcessing 
-                                ? const SizedBox(
-                                    height: 16, 
-                                    width: 16, 
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryPurple)
-                                  ) 
-                                : const Text('Голосовать', style: TextStyle(color: AppTheme.primaryPurple, fontWeight: FontWeight.w600)),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            }).toList(),
-            const SizedBox(height: 16),
-            if (hasVoted)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.successGreen.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.successGreen.withOpacity(0.3)),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_circle, color: AppTheme.successGreen, size: 20),
-                    SizedBox(width: 8),
-                    Text('Ваш голос учтен', style: TextStyle(color: AppTheme.successGreen, fontWeight: FontWeight.bold)),
-                  ],
+            // ── Header с обложкой ────────────────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: theme.gradient,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(AppTheme.radiusXl),
+                  topRight: Radius.circular(AppTheme.radiusXl),
                 ),
               ),
-            const SizedBox(height: 16),
-            Divider(color: Colors.grey.shade300),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Проголосовало: $totalVotes',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  formattedDate,
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                ),
-              ],
+              child: Row(
+                children: [
+                  // Иконка темы
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.25),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(theme.icon, color: Colors.white, size: 26),
+                  ),
+                  const SizedBox(width: 14),
+                  // Заголовок
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(poll.title,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800, height: 1.3),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 4),
+                        Text(DateFormat('dd.MM.yyyy').format(poll.createdAt),
+                            style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  // Таймер
+                  Column(
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          children: [
+                            CircularProgressIndicator(
+                              value: timerProgress,
+                              backgroundColor: Colors.white.withOpacity(0.25),
+                              color: daysLeft <= 1 ? Colors.redAccent : Colors.white,
+                              strokeWidth: 3,
+                            ),
+                            Center(
+                              child: Text(
+                                '$daysLeft',
+                                style: const TextStyle(
+                                    color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('дн.',
+                          style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 10, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  if (widget.isAdmin)
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.white70, size: 20),
+                      onPressed: () => _confirmDelete(context),
+                    ),
+                ],
+              ),
+            ),
+
+            // ── Контент ──────────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Описание
+                  Text(poll.description,
+                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 14, height: 1.5)),
+                  const SizedBox(height: 16),
+
+                  // Варианты ответа
+                  ...poll.options.map((option) {
+                    final count = poll.results[option] ?? 0;
+                    final percent = totalVotes == 0 ? 0.0 : count / totalVotes;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(option,
+                                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: theme.color.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                                ),
+                                child: Text(
+                                  '${(percent * 100).toStringAsFixed(0)}% ($count)',
+                                  style: TextStyle(color: theme.color, fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          AnimatedProgressBar(
+                            percentage: percent,
+                            height: 10,
+                            backgroundColor: Colors.grey.withOpacity(0.12),
+                            progressColor: theme.color,
+                          ),
+                          // Кнопка голосования
+                          if (!hasVoted)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: GestureDetector(
+                                onTap: _isProcessing ? null : () async {
+                                  setState(() => _isProcessing = true);
+                                  try {
+                                    await widget.pollService.vote(poll.id, option, widget.userId);
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text(e.toString())));
+                                    }
+                                  } finally {
+                                    if (mounted) setState(() => _isProcessing = false);
+                                  }
+                                },
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: theme.color.withOpacity(0.4)),
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                                    color: theme.color.withOpacity(0.06),
+                                  ),
+                                  child: Center(
+                                    child: _isProcessing
+                                        ? SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                                color: theme.color, strokeWidth: 2))
+                                        : Text('Проголосовать за «$option»',
+                                            style: TextStyle(color: theme.color, fontWeight: FontWeight.w700, fontSize: 13)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+
+                  // Статус голосования
+                  if (hasVoted)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentMint.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                        border: Border.all(color: AppTheme.accentMint.withOpacity(0.3)),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.check_circle_rounded, color: AppTheme.accentMint, size: 18),
+                          SizedBox(width: 8),
+                          Text('Ваш голос учтён',
+                              style: TextStyle(color: AppTheme.accentMint, fontWeight: FontWeight.w700, fontSize: 14)),
+                        ],
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+
+                  // Футер
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.color.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.people_rounded, size: 16, color: theme.color),
+                        const SizedBox(width: 8),
+                        Text(
+                          '$totalVotes проголосовало',
+                          style: TextStyle(color: theme.color, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: theme.color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                          ),
+                          child: Text(
+                            '${(totalVotes / 240 * 100).clamp(0, 100).toStringAsFixed(0)}% дома',
+                            style: TextStyle(color: theme.color, fontSize: 11, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-      );
+      ),
+    );
   }
+}
+
+class _PollTheme {
+  final IconData icon;
+  final Color color;
+  final LinearGradient gradient;
+  const _PollTheme(this.icon, this.color, this.gradient);
 }

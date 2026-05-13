@@ -6,17 +6,20 @@ class PollService {
 
   // Получение опросов, опционально фильтрация по дому
   Stream<List<PollModel>> getPolls({String? houseId}) {
-    Query<Map<String, dynamic>> query = _firestore
-        .collection('polls')
-        .orderBy('createdAt', descending: true);
+    Query<Map<String, dynamic>> query = _firestore.collection('polls');
 
-    if (houseId != null && houseId.isNotEmpty) {
-      query = query.where('houseId', isEqualTo: houseId);
-    }
+    // Temporarily disabled to ensure all old polls appears
+    // if (houseId != null && houseId.isNotEmpty) {
+    //   query = query.where('houseId', isEqualTo: houseId);
+    // }
 
-    return query.snapshots().map((snapshot) => snapshot.docs
-        .map((doc) => PollModel.fromMap(doc.data(), doc.id))
-        .toList());
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => PollModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
   }
 
   Future<void> createPoll(PollModel poll) async {

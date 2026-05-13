@@ -122,13 +122,13 @@ class _AddPollScreenState extends State<AddPollScreen> {
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Вопрос (Заголовок)',
-                    labelStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.8)),
+                    labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.15),
+                    fillColor: Colors.white.withOpacity(0.15),
                   ),
                 ),
               ),
@@ -141,13 +141,13 @@ class _AddPollScreenState extends State<AddPollScreen> {
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Описание / детали',
-                    labelStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.8)),
+                    labelStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.15),
+                    fillColor: Colors.white.withOpacity(0.15),
                   ),
                 ),
               ),
@@ -167,13 +167,13 @@ class _AddPollScreenState extends State<AddPollScreen> {
                             style: const TextStyle(color: AppTheme.textPrimary),
                             decoration: InputDecoration(
                               hintText: 'Вариант \${index + 1}',
-                              hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.8)),
+                              hintStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.8)),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide.none,
                               ),
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.15),
+                              fillColor: Colors.white.withOpacity(0.15),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             ),
                           ),
@@ -202,7 +202,7 @@ class _AddPollScreenState extends State<AddPollScreen> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryPurple.withValues(alpha: 0.3),
+                      color: AppTheme.primaryPurple.withOpacity(0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),

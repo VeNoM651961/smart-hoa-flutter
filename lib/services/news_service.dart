@@ -6,17 +6,20 @@ class NewsService {
 
   // Получение потока новостей, опционально фильтрация по дому
   Stream<List<NewsModel>> getNews({String? houseId}) {
-    Query<Map<String, dynamic>> query = _firestore
-        .collection('news')
-        .orderBy('createdAt', descending: true);
+    Query<Map<String, dynamic>> query = _firestore.collection('news');
 
-    if (houseId != null && houseId.isNotEmpty) {
-      query = query.where('houseId', isEqualTo: houseId);
-    }
+    // Temporarily disabled to ensure all old news appears
+    // if (houseId != null && houseId.isNotEmpty) {
+    //   query = query.where('houseId', isEqualTo: houseId);
+    // }
 
-    return query.snapshots().map((snapshot) => snapshot.docs
-        .map((doc) => NewsModel.fromMap(doc.data(), doc.id))
-        .toList());
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => NewsModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
   }
 
   // Добавление новости

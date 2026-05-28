@@ -40,7 +40,7 @@ class _PollsScreenState extends State<PollsScreen> {
       backgroundColor: Colors.transparent,
       floatingActionButton: isAdmin
           ? Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: 100),
               child: GlowButton(
                 label: 'Новый опрос',
                 icon: Icons.add_rounded,
@@ -55,55 +55,60 @@ class _PollsScreenState extends State<PollsScreen> {
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Заголовок
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              child: Text('Голосования',
-                  style: Theme.of(context).textTheme.displayMedium),
-            ),
+        child: StreamBuilder<List<PollModel>>(
+          stream: pollService.getPolls(houseId: isAdmin ? null : user?.houseId),
+          builder: (context, snapshot) {
+            Widget content;
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              content = const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator(color: AppTheme.accentMint)),
+              );
+            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+              content = SliverFillRemaining(
+                child: _buildEmpty(),
+              );
+            } else {
+              final pollList = snapshot.data!;
+              content = SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final poll = pollList[index];
+                      return FadeInItem(
+                        index: index,
+                        child: PollCard(
+                          poll: poll,
+                          userId: user?.id ?? '',
+                          isAdmin: isAdmin,
+                          pollService: pollService,
+                        ),
+                      );
+                    },
+                    childCount: pollList.length,
+                  ),
+                ),
+              );
+            }
 
-            // Список
-            Expanded(
-              child: StreamBuilder<List<PollModel>>(
-                stream: pollService.getPolls(houseId: isAdmin ? null : user?.houseId),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                        child: CircularProgressIndicator(color: AppTheme.accentMint));
-                  }
-                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return _buildEmpty();
-                  }
-
-                  final pollList = snapshot.data!;
-                  return InstagramRefreshIndicator(
-                    isRefreshing: _isRefreshing,
-                    onRefresh: _handleRefresh,
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-                      itemCount: pollList.length,
-                      itemBuilder: (context, index) {
-                        final poll = pollList[index];
-                        return FadeInItem(
-                          index: index,
-                          child: PollCard(
-                            poll: poll,
-                            userId: user?.id ?? '',
-                            isAdmin: isAdmin,
-                            pollService: pollService,
-                          ),
-                        );
-                      },
+            return InstagramRefreshIndicator(
+              isRefreshing: _isRefreshing,
+              onRefresh: _handleRefresh,
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                      child: Text('Голосования',
+                          style: Theme.of(context).textTheme.displayMedium),
                     ),
-                  );
-                },
+                  ),
+                  content,
+                ],
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

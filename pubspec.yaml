@@ -42,6 +42,8 @@ dependencies:
   firebase_storage: ^13.3.0
   image_picker: ^1.2.1
   firebase_messaging: ^16.2.0
+  google_maps_flutter: ^2.17.0
+  yandex_mapkit: ^4.2.1
 
 dev_dependencies:
   flutter_test:

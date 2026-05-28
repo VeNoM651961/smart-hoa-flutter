@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -31,7 +32,7 @@ class _NewsFeedScreenState extends State<NewsFeedScreen> {
       backgroundColor: Colors.transparent,
       floatingActionButton: isAdmin
           ? Padding(
-              padding: const EdgeInsets.only(bottom: 16.0),
+              padding: const EdgeInsets.only(bottom: 100.0),
               child: GlowButton(
                 label: 'Новость',
                 icon: Icons.add,
@@ -140,13 +141,6 @@ class _HeroHeader extends StatelessWidget {
 
   const _HeroHeader({this.user, required this.newsCount});
 
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Доброе утро';
-    if (hour < 17) return 'Добрый день';
-    return 'Добрый вечер';
-  }
-
   @override
   Widget build(BuildContext context) {
     final name = (user?.fullName ?? 'Житель').split(' ').first;
@@ -169,7 +163,7 @@ class _HeroHeader extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_greeting()}, $name! 👋',
+                          '$name! 👋',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 22,
@@ -609,9 +603,18 @@ class _ComingSoonScreen extends StatelessWidget {
       decoration: const BoxDecoration(gradient: AppTheme.backgroundGradient),
       child: Scaffold(
         backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: true,
         appBar: AppBar(
-          title: Text(title),
+          title: Text(title, style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
           backgroundColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: AppTheme.textPrimary),
+          flexibleSpace: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: Container(color: Colors.transparent),
+            ),
+          ),
         ),
         body: Center(
           child: Column(

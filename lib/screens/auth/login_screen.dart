@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_hoa/screens/auth/register_screen.dart';
 import 'package:smart_hoa/providers/auth_provider.dart';
-
+import '../../core/theme.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -37,10 +37,15 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final isLoading = Provider.of<AuthProvider>(context).isLoading;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppTheme.backgroundGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -99,10 +104,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: const Text('Нет аккаунта? Зарегистрироваться'),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
+            ), // Column
+          ), // SingleChildScrollView
+        ), // Center
+      ), // SafeArea
+      ), // Scaffold
+    ); // Container
   }
 }

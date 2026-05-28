@@ -86,7 +86,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       backgroundColor: Colors.transparent,
       floatingActionButton: !isAdmin
           ? Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: 100),
               child: GlowButton(
                 label: 'Новая заявка',
                 icon: Icons.add_rounded,
@@ -101,54 +101,26 @@ class _RequestsScreenState extends State<RequestsScreen> {
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: SafeArea(
-        child: Column(
-          children: [
-            // ── Заголовок ────────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(isAdmin ? 'Все заявки' : 'Мои заявки',
-                      style: Theme.of(context).textTheme.displayMedium),
-                ],
-              ),
-            ),
-
-            // ── Поиск ────────────────────────────────────────────────────────
-            _buildSearchBar(),
-            const SizedBox(height: 12),
-
-            // ── Chip-фильтры ─────────────────────────────────────────────────
-            _buildFilterChips(),
-            const SizedBox(height: 12),
-
-            // ── Список ───────────────────────────────────────────────────────
-            Expanded(
-              child: StreamBuilder<List<RequestModel>>(
-                stream: isAdmin
-                    ? _requestService.getAllRequests(houseId: user?.houseId)
-                    : _requestService.getMyRequests(user?.id ?? ''),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(child: Text('Ошибка: ${snapshot.error}'));
-                  }
-                  if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-                    return _buildSkeletons();
-                  }
-
-                  final filtered = _applyFilter(snapshot.data ?? []);
-
-                  if (filtered.isEmpty) return _buildEmpty();
-
-                  return InstagramRefreshIndicator(
-                    isRefreshing: _isRefreshing,
-                    onRefresh: _handleRefresh,
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 130),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) => FadeInItem(
+        child: StreamBuilder<List<RequestModel>>(
+          stream: isAdmin
+              ? _requestService.getAllRequests(houseId: user?.houseId)
+              : _requestService.getMyRequests(user?.id ?? ''),
+          builder: (context, snapshot) {
+            Widget listContent;
+            if (snapshot.hasError) {
+              listContent = SliverFillRemaining(child: Center(child: Text('Ошибка: ${snapshot.error}')));
+            } else if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+              listContent = SliverToBoxAdapter(child: _buildSkeletons());
+            } else {
+              final filtered = _applyFilter(snapshot.data ?? []);
+              if (filtered.isEmpty) {
+                listContent = SliverFillRemaining(child: _buildEmpty());
+              } else {
+                listContent = SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 130),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => FadeInItem(
                         index: index,
                         child: _RequestCard(
                           request: filtered[index],
@@ -157,12 +129,40 @@ class _RequestsScreenState extends State<RequestsScreen> {
                           requestService: _requestService,
                         ),
                       ),
+                      childCount: filtered.length,
                     ),
-                  );
-                },
+                  ),
+                );
+              }
+            }
+
+            return InstagramRefreshIndicator(
+              isRefreshing: _isRefreshing,
+              onRefresh: _handleRefresh,
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                          child: Text(isAdmin ? 'Все заявки' : 'Мои заявки',
+                              style: Theme.of(context).textTheme.displayMedium),
+                        ),
+                        _buildSearchBar(),
+                        const SizedBox(height: 12),
+                        _buildFilterChips(),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                  listContent,
+                ],
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

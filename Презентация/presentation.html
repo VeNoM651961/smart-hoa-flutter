@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart HOA - Презентация</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            height: 100%;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #0f0e2e;
+            color: white;
+            overflow: hidden;
+        }
+        #slider {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 80px 120px;
+            position: relative;
+            background: linear-gradient(135deg, #0f0e2e 0%, #2d1b69 100%);
+        }
+        .slide::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 15px;
+            background: #7b2cbf;
+        }
+        .slide::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 50px;
+            background: rgba(0,0,0,0.3);
+        }
+        .title {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        .divider {
+            width: 100px;
+            height: 8px;
+            background: #7b2cbf;
+            margin-bottom: 60px;
+            border-radius: 4px;
+        }
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .bullet {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+        .slide.active .bullet {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .slide.active .bullet:nth-child(1) { transition-delay: 0.2s; }
+        .slide.active .bullet:nth-child(2) { transition-delay: 0.4s; }
+        .slide.active .bullet:nth-child(3) { transition-delay: 0.6s; }
+        .slide.active .bullet:nth-child(4) { transition-delay: 0.8s; }
+        .slide.active .bullet:nth-child(5) { transition-delay: 1.0s; }
+        
+        .bullet::before {
+            content: '✦';
+            color: #ff9e00;
+            margin-right: 20px;
+            font-size: 2rem;
+        }
+        .footer {
+            position: absolute;
+            bottom: 10px;
+            left: 120px;
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.5);
+            z-index: 10;
+        }
+        .controls {
+            position: fixed;
+            bottom: 60px;
+            right: 120px;
+            display: flex;
+            gap: 20px;
+            z-index: 20;
+        }
+        .btn {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white;
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s;
+        }
+        .btn:hover { background: #7b2cbf; border-color: #7b2cbf; }
+        .glass-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 24px;
+            margin-top: -40px;
+        }
+    </style>
+</head>
+<body>
+    <div id="slider">
+        <!-- Слайды будут сгенерированы через JS -->
+    </div>
+
+    <div class="controls">
+        <button class="btn" onclick="prevSlide()">❮</button>
+        <button class="btn" onclick="nextSlide()">❯</button>
+    </div>
+
+    <script>
+        const slidesData = [
+            { title: "Smart HOA (Умное ОСИ)", bullets: ["Мобильное приложение для цифровизации ЖК", "Взаимодействие жильцов и администрации", "Современный дизайн и высокая скорость", "Готовый коммерческий продукт"] },
+            { title: "Актуальность проблемы", bullets: ["Бумажная волокита и потеря заявок", "Непрозрачность работы КСК/ОСИ", "Отсутствие оперативной связи и информирования", "Сложность проведения легитимных голосований"] },
+            { title: "Решение — Smart HOA", bullets: ["Единая цифровая экосистема для нужд дома", "Подача и трекинг заявок онлайн", "Интерактивная 3D-карта территории ЖК", "Электронные голосования и push-новости"] },
+            { title: "Технологический стек", bullets: ["Frontend: Flutter, Dart 3.x (iOS & Android)", "Backend: Firebase (Auth, Firestore, Storage)", "State Management: Provider & StreamBuilder", "Интеграция: Google Maps SDK / Yandex MapKit"] },
+            { title: "Архитектура базы данных", bullets: ["Масштабируемая NoSQL Cloud Firestore", "users: профили и ролевая модель", "requests: заявки с фото и геометками", "request_logs: система аудита статусов", "news и polls: динамический контент"] },
+            { title: "Ролевая модель доступа (RBAC)", bullets: ["Житель (Resident):", "создает заявки, читает новости, голосует", "Администратор (Admin):", "меняет статусы заявок всего дома", "публикует новости, создает опросы"] },
+            { title: "Real-time взаимодействие", bullets: ["Мгновенное обновление UI без перезагрузки", "Реактивность за счет технологии StreamBuilder", "Смена статуса заявки админом", "Моментальное отображение у жителя"] },
+            { title: "Интерактивная 3D-Карта", bullets: ["Интеграция настоящих нативных GPS-карт", "Отображение 3D-моделей зданий", "Точное позиционирование маркера проблемы", "Удобный визуальный контроль для ОСИ"] },
+            { title: "Уникальный UI/UX Дизайн", bullets: ["Отказ от шаблонного Material Design", "Премиальный стиль Glassmorphism (эффект стекла)", "Глубокие анимированные градиенты", "Skeleton Loaders вместо обычных загрузок"] },
+            { title: "Опросы и Голосования", bullets: ["Проведение легитимных голосований онлайн", "Защита от накруток (1 жилец = 1 голос)", "Подсчет результатов в реальном времени", "Решение проблемы отсутствия кворума собраний"] },
+            { title: "Безопасность и Валидация", bullets: ["Firebase Authentication для защиты аккаунтов", "Строгая валидация всех полей ввода", "Custom Snackbars вместо системных крашей", "Разделение прав доступа на уровне БД"] },
+            { title: "Тестирование и Сборка", bullets: ["Функциональное тестирование (Android 14)", "Обработка потери сети и неверных данных", "Объем кодовой базы: более 180,000 символов", "Полностью готово к публикации в формате APK/AAB"] },
+            { title: "Интеллектуальная собственность", bullets: ["Полностью авторская разработка логики и дизайна", "Код задокументирован для регистрации ИС", "Собран единый архив исходного кода", "Оригинальная масштабируемая архитектура"] },
+            { title: "Заключение", bullets: ["Smart HOA делает жизнь комфортнее", "Работа ОСИ становится прозрачной и быстрой", "Масштабируемый коммерческий продукт", "Планы: онлайн-оплата и интеграция со шлагбаумами"] },
+            { title: "Вопросы и ответы", bullets: ["Спасибо за внимание!", "Буду рад ответить на ваши вопросы", "и продемонстрировать работу приложения вживую."] }
+        ];
+
+        const slider = document.getElementById('slider');
+        let currentIndex = 0;
+
+        slidesData.forEach((slide, index) => {
+            const slideEl = document.createElement('div');
+            slideEl.className = `slide ${index === 0 ? 'active' : ''}`;
+            
+            let bulletsHtml = slide.bullets.map(b => `<div class="bullet">${b}</div>`).join('');
+            
+            slideEl.innerHTML = `
+                <div class="title">${slide.title}</div>
+                <div class="divider"></div>
+                <div class="content glass-card">
+                    ${bulletsHtml}
+                </div>
+                <div class="footer">Smart HOA | Слайд ${index + 1} из 15</div>
+            `;
+            slider.appendChild(slideEl);
+        });
+
+        function updateSlider() {
+            slider.style.transform = `translateX(-${currentIndex * 100}%)`;
+            document.querySelectorAll('.slide').forEach((s, i) => {
+                if(i === currentIndex) s.classList.add('active');
+                else s.classList.remove('active');
+            });
+        }
+
+        function nextSlide() {
+            if (currentIndex < slidesData.length - 1) {
+                currentIndex++;
+                updateSlider();
+            }
+        }
+
+        function prevSlide() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateSlider();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+    </script>
+</body>
+</html>

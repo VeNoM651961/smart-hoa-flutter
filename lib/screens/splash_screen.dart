@@ -118,17 +118,23 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               right: 0,
               child: Opacity(
                 opacity: 0.1,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(7, (index) {
-                    final heights = [80.0, 120.0, 150.0, 100.0, 130.0, 90.0, 110.0];
-                    return Icon(
-                      Icons.location_city_rounded,
-                      size: heights[index % heights.length],
-                      color: Colors.white,
-                    );
-                  }),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(7, (index) {
+                      final heights = [80.0, 120.0, 150.0, 100.0, 130.0, 90.0, 110.0];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                        child: Icon(
+                          Icons.location_city_rounded,
+                          size: heights[index % heights.length],
+                          color: Colors.white,
+                        ),
+                      );
+                    }),
+                  ),
                 ),
               ),
             ),

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart HOA - Premium Presentation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0914;
+            --primary: #8a2be2;
+            --secondary: #ff007f;
+            --text-main: #ffffff;
+            --text-muted: #a09fb1;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            overflow: hidden; 
+            height: 100vh;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(138, 43, 226, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 0, 127, 0.15), transparent 25%);
+        }
+        
+        #slider {
+            width: 100%; height: 100%;
+            display: flex; transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        
+        .slide {
+            min-width: 100vw; height: 100vh;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 10%; position: relative;
+        }
+
+        /* Текстовая часть */
+        .text-content {
+            width: 50%; padding-right: 40px;
+            opacity: 0; transform: translateY(30px);
+            transition: all 0.8s ease 0.4s;
+        }
+        .slide.active .text-content { opacity: 1; transform: translateY(0); }
+
+        .slide-number { 
+            display: inline-block;
+            font-size: 1rem; font-weight: 600; color: var(--primary); 
+            margin-bottom: 20px; letter-spacing: 3px; text-transform: uppercase;
+            padding: 8px 16px; border-radius: 20px;
+            background: rgba(138, 43, 226, 0.1);
+            border: 1px solid rgba(138, 43, 226, 0.3);
+        }
+        
+        .title { 
+            font-size: 4.5rem; font-weight: 800; margin-bottom: 25px; line-height: 1.1; 
+            background: linear-gradient(to right, #fff, #a09fb1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .description { 
+            font-size: 1.4rem; color: var(--text-muted); margin-bottom: 40px; line-height: 1.5; font-weight: 300; 
+        }
+        
+        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 15px; }
+        
+        .feature-item { 
+            font-size: 1.2rem; display: flex; align-items: center; 
+            padding: 20px 25px; border-radius: 16px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s, background 0.3s;
+        }
+        .feature-item:hover {
+            transform: translateX(10px);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .feature-icon {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex; align-items: center; justify-content: center;
+            margin-right: 20px; font-weight: bold; font-size: 1.2rem;
+            box-shadow: 0 0 15px rgba(138, 43, 226, 0.5);
+            flex-shrink: 0;
+        }
+
+        /* Визуальная часть (Мокап телефона) */
+        .visual-content {
+            width: 45%; display: flex; justify-content: center; align-items: center;
+            opacity: 0; transform: scale(0.9) perspective(1000px) rotateY(-10deg);
+            transition: all 1s cubic-bezier(0.25, 1, 0.5, 1) 0.2s;
+        }
+        .slide.active .visual-content { 
+            opacity: 1; transform: scale(1) perspective(1000px) rotateY(0deg); 
+        }
+
+        /* Премиальный мокап iPhone */
+        .phone-mockup {
+            width: 340px; height: 720px;
+            background: #111;
+            border-radius: 50px;
+            padding: 14px;
+            box-shadow: 
+                0 0 0 2px #333,
+                0 0 0 6px #1a1a1a,
+                0 30px 60px rgba(0,0,0,0.8),
+                0 0 100px rgba(138, 43, 226, 0.3);
+            position: relative;
+        }
+        
+        .phone-screen {
+            width: 100%; height: 100%;
+            background: #000;
+            border-radius: 36px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .phone-screen img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        
+        .placeholder-text {
+            color: #555; text-align: center; padding: 40px; font-size: 1rem;
+            height: 100%; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #111, #1a1a24);
+        }
+        
+        /* Dynamic Island / Notch */
+        .notch {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            width: 100px; height: 30px; background: #000;
+            border-radius: 20px;
+            z-index: 10;
+        }
+
+        /* Управление */
+        .controls { position: fixed; bottom: 40px; right: 5%; display: flex; gap: 15px; z-index: 100; }
+        .btn { 
+            background: var(--glass-bg); border: 1px solid var(--glass-border); 
+            backdrop-filter: blur(10px); color: white; 
+            width: 60px; height: 60px; border-radius: 50%;
+            font-size: 24px; cursor: pointer;
+            transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn:hover { background: var(--primary); border-color: var(--primary); transform: scale(1.1); box-shadow: 0 0 20px rgba(138,43,226,0.6); }
+
+        /* Индикаторы (Точки) */
+        .indicators {
+            position: fixed; bottom: 60px; left: 10%; display: flex; gap: 10px; z-index: 100;
+        }
+        .dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: rgba(255,255,255,0.2); cursor: pointer; transition: 0.3s;
+        }
+        .dot.active { background: var(--primary); box-shadow: 0 0 10px var(--primary); transform: scale(1.3); }
+
+    </style>
+</head>
+<body>
+    <div class="indicators" id="indicators"></div>
+
+    <div id="slider">
+        <!-- Слайд 1 -->
+        <div class="slide active">
+            <div class="text-content">
+                <div class="slide-number">Smart HOA</div>
+                <div class="title">Новый уровень<br>управления домом</div>
+                <div class="description">Кроссплатформенное приложение для полной цифровизации взаимодействия между жильцами и администрацией ОСИ.</div>
+                <ul class="feature-list">
+                    <li class="feature-item"><div class="feature-icon">✦</div><div>Заявки в один клик с трекингом статуса</div></li>
+                    <li class="feature-item"><div class="feature-icon">✦</div><div>Легитимные онлайн-голосования</div></li>
+                    <li class="feature-item"><div class="feature-icon">✦</div><div>Интерактивная 3D-карта территории ЖК</div></li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <div class="phone-mockup">
+                    <div class="notch"></div>
+                    <div class="phone-screen">
+                        <img src="file:///C:/Users/Castom/Pictures/Screenshots/Главный_экран.png" alt="Главный экран">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 2 -->
+        <div class="slide">
+            <div class="text-content">
+                <div class="slide-number">Функционал: Роли</div>
+                <div class="title">Умное разделение<br>прав доступа</div>
+                <div class="description">Приложение автоматически адаптирует интерфейс под роль пользователя, обеспечивая безопасность данных.</div>
+                <ul class="feature-list">
+                    <li class="feature-item"><div class="feature-icon">👤</div><div><b>Житель:</b> Читает новости, создает заявки, голосует.</div></li>
+                    <li class="feature-item"><div class="feature-icon">🛡️</div><div><b>Админ:</b> Видит все заявки дома, меняет статусы.</div></li>
+                    <li class="feature-item"><div class="feature-icon">📝</div><div><b>Админ:</b> Публикует новости и создает новые опросы.</div></li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <div class="phone-mockup">
+                    <div class="notch"></div>
+                    <div class="phone-screen">
+                        <img src="file:///C:/Users/Castom/Pictures/Screenshots/Профиль.png" alt="Профиль">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 3 -->
+        <div class="slide">
+            <div class="text-content">
+                <div class="slide-number">Функционал: Заявки</div>
+                <div class="title">Отслеживание проблем<br>в Real-time</div>
+                <div class="description">Жильцы могут моментально сообщить о проблеме, прикрепив фотографию, а администрация — принять её в работу.</div>
+                <ul class="feature-list">
+                    <li class="feature-item"><div class="feature-icon">📸</div><div>Прикрепление фото проблемы</div></li>
+                    <li class="feature-item"><div class="feature-icon">📍</div><div>Отметка точного местоположения на карте</div></li>
+                    <li class="feature-item"><div class="feature-icon">⚡</div><div>Мгновенные статусы: "Новая" ➔ "В работе"</div></li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <div class="phone-mockup">
+                    <div class="notch"></div>
+                    <div class="phone-screen">
+                        <img src="file:///C:/Users/Castom/Pictures/Screenshots/Создание_заявки.png" alt="Создание заявки">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 4 -->
+        <div class="slide">
+            <div class="text-content">
+                <div class="slide-number">Функционал: Карты</div>
+                <div class="title">Интерактивная<br>3D-карта ЖК</div>
+                <div class="description">Мы интегрировали нативные карты (Google Maps / Yandex) для визуального контроля всей территории дома.</div>
+                <ul class="feature-list">
+                    <li class="feature-item"><div class="feature-icon">🏙️</div><div>Реальные 3D-модели зданий и улиц</div></li>
+                    <li class="feature-item"><div class="feature-icon">🔴</div><div>Маркеры активных проблем с цветовой индикацией</div></li>
+                    <li class="feature-item"><div class="feature-icon">👆</div><div>Быстрый переход к деталям заявки по клику</div></li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <div class="phone-mockup">
+                    <div class="notch"></div>
+                    <div class="phone-screen">
+                        <img src="file:///C:/Users/Castom/Pictures/Screenshots/Карта.png" alt="Карта">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 5 -->
+        <div class="slide">
+            <div class="text-content">
+                <div class="slide-number">Функционал: Голосования</div>
+                <div class="title">Решение проблемы<br>кворума</div>
+                <div class="description">Легитимные электронные опросы решают главную боль любого ОСИ — сбор жильцов для принятия решений.</div>
+                <ul class="feature-list">
+                    <li class="feature-item"><div class="feature-icon">🔒</div><div>Защита от накруток: 1 квартира = 1 голос</div></li>
+                    <li class="feature-item"><div class="feature-icon">📊</div><div>Подсчет процентов в реальном времени</div></li>
+                    <li class="feature-item"><div class="feature-icon">🗄️</div><div>Удобный архив завершенных голосований</div></li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <div class="phone-mockup">
+                    <div class="notch"></div>
+                    <div class="phone-screen">
+                        <img src="file:///C:/Users/Castom/Pictures/Screenshots/Опросы.png" alt="Опросы">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Слайд 6 -->
+        <div class="slide">
+            <div class="text-content">
+                <div class="slide-number">Дизайн и UX</div>
+                <div class="title">Премиальный интерфейс<br>Glassmorphism</div>
+                <div class="description">Полный отказ от скучных стандартных шаблонов в пользу современного "стеклянного" интерфейса.</div>
+                <ul class="feature-list">
+                    <li class="feature-item"><div class="feature-icon">✨</div><div>Сложные эффекты размытия (Blur)</div></li>
+                    <li class="feature-item"><div class="feature-icon">⏳</div><div>Плавные Skeleton Loaders вместо зависаний</div></li>
+                    <li class="feature-item"><div class="feature-icon">🎬</div><div>Продвинутые микро-анимации карточек</div></li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <div class="phone-mockup" style="box-shadow: 0 0 0 2px #333, 0 0 0 6px #1a1a1a, 0 30px 60px rgba(0,0,0,0.8), 0 0 150px rgba(255, 0, 127, 0.4);">
+                    <div class="notch"></div>
+                    <div class="phone-screen">
+                        <img src="file:///C:/Users/Castom/Pictures/Screenshots/Главный_экран.png" alt="Главный экран">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" onclick="prevSlide()">❮</button>
+        <button class="btn" onclick="nextSlide()">❯</button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const slider = document.getElementById('slider');
+        const indicatorsContainer = document.getElementById('indicators');
+        let currentIndex = 0;
+
+        // Создаем точки-индикаторы
+        slides.forEach((_, i) => {
+            const dot = document.createElement('div');
+            dot.className = `dot ${i === 0 ? 'active' : ''}`;
+            dot.onclick = () => goToSlide(i);
+            indicatorsContainer.appendChild(dot);
+        });
+        const dots = document.querySelectorAll('.dot');
+
+        function updateSlider() {
+            slider.style.transform = `translateX(-${currentIndex * 100}vw)`;
+            slides.forEach((s, i) => {
+                if(i === currentIndex) s.classList.add('active');
+                else s.classList.remove('active');
+            });
+            dots.forEach((d, i) => {
+                if(i === currentIndex) d.classList.add('active');
+                else d.classList.remove('active');
+            });
+        }
+
+        function goToSlide(index) {
+            currentIndex = index;
+            updateSlider();
+        }
+
+        function nextSlide() {
+            if (currentIndex < slides.length - 1) { currentIndex++; updateSlider(); }
+        }
+
+        function prevSlide() {
+            if (currentIndex > 0) { currentIndex--; updateSlider(); }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+    </script>
+</body>
+</html>
